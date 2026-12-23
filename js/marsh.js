@@ -95,7 +95,7 @@ export function buildMarsh(c) {
   // —— reed beds along the banks (they don't count for lamp shadows, so they cast none of their own) ——
   { const N = mobile ? 900 : 1700, geo = new THREE.ConeGeometry(.022, 1, 3, 1).translate(0, .5, 0), M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3();
     const reeds = new THREE.InstancedMesh(geo, reedM, N), col = new THREE.Color(); let n = 0;
-    const clear = (x, z) => [[73.2, 4.6, 6, 3.6], [86.4, .7, 3.4, 3.6], [93, -3.2, 2.4, 3.6], [95, -4.8, 2.6, 2.6], [81, -4.2, 7, 1.2]].some(([cx, cz, rx, rz]) => Math.abs(x - cx) < rx && Math.abs(z - cz) < rz);   // keep the crossings clear
+    const clear = (x, z) => [[73.2, 4.6, 6, 3.6], [86.4, .7, 3.4, 3.6], [93, -3.2, 2.4, 3.6], [95, -4.8, 2.6, 2.6], [81, -4.2, 7, 1.2], [77, -1.3, 7.5, 1.1], [82.4, -2.35, 1.9, .8]].some(([cx, cz, rx, rz]) => Math.abs(x - cx) < rx && Math.abs(z - cz) < rz);   // keep the crossings, and Nell's way in, clear
     const clump = (x, z, k) => { for (let i = 0; i < k && n < N; i++) { const a = R() * 6.28, r = Math.sqrt(R()) * .6, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (clear(px, pz)) continue;
       const h = .9 + R() * 1.1; e.set((R() - .5) * .25, R() * 6, (R() - .5) * .25); q.setFromEuler(e); s.set(1, h, 1); p.set(px, WATER_Y, pz); M4.compose(p, q, s); reeds.setMatrixAt(n, M4);
       col.setHSL(.12 + R() * .06, .35 + R() * .2, .18 + R() * .14); reeds.setColorAt(n, col); n++; } };

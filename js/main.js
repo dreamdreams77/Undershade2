@@ -82,6 +82,10 @@ const SWARMS = [[23.0, -3.3], [18.4, 5.6], [32.0, -6.0], [57.6, 5.0], [97.2, 6.2
 const RAIN = rainFx(MOBILE ? 260 : 520, [0, 0, 0, 1, 9, 1], { opacity: .28, len: .8 }); RAIN.visible = false; W.scene.add(RAIN); W.under.hide.push(RAIN);
 const EXPOSED = ['A', 'B', 'C', 'M1', 'R1', 'M2', 'R2', 'GL', 'LW', 'HW'].map(id => W.lamps[id]).filter(Boolean);
 const RB = [0, 0, 0, 0, 0, 0];
+// chapter three's ending: a soft cool moonlight fill and a little more exposure, so the boat, Corin, the Fen Light and the
+// warden read on a phone screen while it still feels like night
+const FILL = new THREE.HemisphereLight('#a8c4e8', '#24302a', 0); W.scene.add(FILL); W.under.hide.push(FILL);
+const MOON = new THREE.DirectionalLight('#c8d8ff', 0); MOON.position.set(70, 30, 20); MOON.target.position.set(84, 0, -2); W.scene.add(MOON, MOON.target); W.under.hide.push(MOON);
 function setMist(c) { W.scene.fog.color.set(c); W.water.material.uniforms.fogColor.value.set(c); }   // the scene's mist and the water's own
 function setDim(on) { S.dim = on; document.body.classList.toggle('dimmed', on); sfx.play(on ? 'hood' : 'unhood'); buzz(10); }
 function rainTick(dt) {
@@ -427,10 +431,15 @@ function startCh3(cont) {
   save(); input.clear();
 }
 function fenLight() {
-  S.ch3 = 2; S.mode = 'won3'; S.w3 = 0; FL.on = true; FL.boost = 3; FL.sync(); sfx.play('win'); S.shake = .2; buzz([30, 60, 30]); N6.halt = true; N6.bang.visible = N6.qm.visible = false;
+  S.ch3 = 2; S.mode = 'won3'; S.w3 = 0; FL.on = true; FL.boost = 3; FL.sync(); sfx.play('win'); S.shake = .2; buzz([30, 60, 30]); N6.halt = true; N6.bang.visible = N6.qm.visible = N6.cone.visible = false;
   for (const L of [K1, K3, K2]) { L.on = true; L.burn = 0; L.fade = 1; L.sync(); }
   { const c = FOLK.find(f => f.who === 'corin'); c.m.position.set(82.4, 0, -1.05); c.pos.copy(c.m.position); c.fig.R.yaw = Math.PI; c.fig.body.rotation.y = Math.PI; }   // the keeper waits at the water's edge
   document.body.classList.add('cine'); ui.goal.textContent = 'The way home';
+}
+function endCam3(v, p) {   // the Fen Light, then the warden on the causeway, then the boat coming in to the islet
+  const k1 = THREE.MathUtils.smootherstep(S.w3, 2.6, 4.6), k2 = THREE.MathUtils.smootherstep(S.w3, 6.4, 8.8), w = N6.root.position;
+  const ax = THREE.MathUtils.lerp(FL.group.position.x - .4, w.x, k1), az = THREE.MathUtils.lerp(FL.group.position.z + 1.4, w.z + .6, k1);
+  return v.set(THREE.MathUtils.lerp(ax, 82.6, k2), .9, THREE.MathUtils.lerp(az, -1.2, k2));
 }
 function roam3() { S.free = true; S.mode = 'play'; ui.end.classList.remove('on'); document.body.classList.remove('end-on'); ui.goal.textContent = 'The marsh is lit, and the keeper is going home.'; S.snap = 0; input.clear(); }
 // peat lamps burn for a while, then go out; your lantern can light them again
@@ -474,6 +483,7 @@ const KEY = () => input.touchUsed || MOBILE ? { act: 'ACT', sink: 'SINK', rise: 
 function hint() {
   const K = KEY(), p = wick.root.position, a = actTarget();
   if (S.mode === 'title' || S.mode === 'won' || S.mode === 'won2' || S.mode === 'won3') return '';
+  if ((S.ch3 === 2 || S.ch2 === 2) && !U.on) return a && (a.kind === 'talk' || a.kind === 'read') ? `Press ${K.act} to ${a.kind}.` : '';   // walking the lit harbour or marsh after its ending
   if (S.ch3 === 1 && !U.on) {
     if (a && (a.kind === 'talk' || a.kind === 'read')) return `Press ${K.act} to ${a.kind}.`;
     if (a && a.kind === 'light') return a.L === FL ? `Press ${K.act} to light the Fen Light.` : `Press ${K.act} to light it.${a.L.peat ? ' Peat burns quickly.' : ''}`;
@@ -597,6 +607,7 @@ const marker = (() => { const c = document.createElement('canvas'); c.width = c.
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, fog: false })); s.scale.set(.45, .45, 1); s.renderOrder = 50; s.visible = false; W.scene.add(s); return s; })();
 function nudgeTarget() {
   const p = wick.root.position, H2 = W.hooks[1];
+  if (S.ch3 === 2 || S.ch2 === 2) return null;
   if (S.ch3 === 1) { if (p.x < 75.6) return K1.on ? v3b.set(74.7, 0, 4.6) : K1.light.position; if (p.x < 86) { if (!S.talked.corin) return W.corinAt; if (!K2.on) return K2.light.position; return v3b.set(84.8, 0, .7); }
     if (p.z < -6.4) return FL.light.position; if (!K3.on) return K3.light.position; return v3b.set(92.9, 0, -1.8); }
   if (S.ch2 === 1) { if (!S.sea) return W.nellAt; if (p.z < -10) return W.beacon.at; if (!PA.on) return PA.light.position; if (!PR.on) return PR.light.position; return v3b.set(51.3, 0, -4.6); }
@@ -746,6 +757,7 @@ function loop() {
   }
   if (S.mode === 'won3') {   // chapter three's ending: the Fen Light, the warden lowers his lamp, Nell rows in for her father
     S.w3 += dt;
+    FL.boost = Math.max(FL.boost, 1.6); KC.boost = 1.8; NB.boost = 2.2;
     { const c = MCAPS.filter(([at]) => S.w3 > at).pop(); const txt = c && S.w3 < 13.6 ? c[1] : ''; if (ui.cap.textContent !== txt) { ui.cap.textContent = txt; ui.cap.classList.toggle('on', !!txt); } }
     if (S.w3 > 3.4 && WL.on) { WL.fade = Math.max(0, 1 - (S.w3 - 3.4) / 2.2); if (WL.fade <= 0) { WL.on = false; WL.sync(); N6.cone.visible = false; } }
     const nell = FOLK.find(f => f.who === 'nell'), bk = THREE.MathUtils.smootherstep(S.w3, 6.6, 12.6), seg = Math.min(BOATPATH.length - 2, Math.floor(bk * (BOATPATH.length - 1))), sk = bk * (BOATPATH.length - 1) - seg;
@@ -777,6 +789,9 @@ function loop() {
       save({ next: 2 }); }   // Continue opens chapter two
   }
 
+  { const e = S.mode === 'won3' ? Math.min(1, S.w3 / 2) : 0; S.endLift = THREE.MathUtils.lerp(S.endLift || 0, e, Math.min(1, dt * 2));
+    FILL.intensity = .9 * S.endLift; MOON.intensity = 1.1 * S.endLift; renderer.toneMappingExposure = 1.32 + .5 * S.endLift;
+    if (S.endLift > .01 && W.scene.fog) W.scene.fog.density = .03 - .012 * S.endLift; }
   // camera: high and close, like looking down at a model on a table
   const a = camera.aspect, tn = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const wNeed = a < 1 ? 8.6 : 13.4, hNeed = 9.2;   // version two: a little closer, to see the figurines
@@ -785,11 +800,11 @@ function loop() {
   else if (S.mode === 'intro') { }
   else if (S.mode === 'won') camExtra = THREE.MathUtils.lerp(camExtra, S.wt > 4 ? 1.75 : 1.15, dt * .35);
   else if (S.mode === 'won2') camExtra = THREE.MathUtils.lerp(camExtra, S.w2 > 3 ? 1.7 : 1.1, dt * .35);
-  else if (S.mode === 'won3') camExtra = THREE.MathUtils.lerp(camExtra, S.w3 > 3 ? 1.3 : 1.1, dt * .35);
+  else if (S.mode === 'won3') camExtra = THREE.MathUtils.lerp(camExtra, S.w3 > 7 ? .95 : .9, dt * .6);
   else camExtra = THREE.MathUtils.lerp(camExtra, 1, 1 - Math.exp(-dt * 1.3));
   if (S.mode === 'intro') camExtra = 1.7 - .7 * THREE.MathUtils.smootherstep(S.introT, 8.6, 12.6);
   const ik = S.mode === 'intro' ? THREE.MathUtils.smootherstep(S.introT, 8.6, 12.6) : 1, ipan = THREE.MathUtils.smootherstep(S.introT, .5, 9);
-  const goal = S.mode === 'intro' ? v3.set(THREE.MathUtils.lerp(THREE.MathUtils.lerp(24, 4, ipan), THREE.MathUtils.clamp(p.x, -8.5, 9.8), ik), .9, THREE.MathUtils.lerp(-5.2, p.z - .6, ik)) : S.mode === 'title' ? v3.set(Math.sin(t * .08) * 4, .8, -3.5) : S.mode === 'won2' ? v3.set(THREE.MathUtils.lerp(Math.min(p.x, 57), 54.5, THREE.MathUtils.smootherstep(S.w2, 1, 9)), THREE.MathUtils.lerp(.9, 3.4, THREE.MathUtils.smootherstep(S.w2, 1, 9)), THREE.MathUtils.lerp(p.z - .6, -9.6, THREE.MathUtils.smootherstep(S.w2, 1, 9))) : S.mode === 'won3' ? v3.set(THREE.MathUtils.lerp(Math.min(p.x, 94), 82.8, THREE.MathUtils.smootherstep(S.w3, 1.2, 9)), .9, THREE.MathUtils.lerp(p.z - .6, -1.6, THREE.MathUtils.smootherstep(S.w3, 1.2, 9))) : S.ch3 ? v3.set(THREE.MathUtils.clamp(p.x, 74.2, 94.4), .9 + p.y * .7, THREE.MathUtils.clamp(p.z - .6, -10.2, 5.2)) : S.ch2 ? v3.set(THREE.MathUtils.clamp(p.x, 49.6, 58.4), .9 + p.y * .7, THREE.MathUtils.clamp(p.z - .6, -12.6, 5.2)) : S.mode === 'won' ? v3.set(THREE.MathUtils.lerp(26.8, 12, THREE.MathUtils.smootherstep(S.wt, 4, 14)), THREE.MathUtils.lerp(5.2, 1.2, THREE.MathUtils.smootherstep(S.wt, 4, 14)), -4.6) : v3.set(THREE.MathUtils.clamp(p.x, -8.5, S.gate ? (S.stage >= 6 ? 38.6 : 25.4) : 9.8), .9 + p.y * .7, THREE.MathUtils.clamp(p.z - .6, -4, 6));
+  const goal = S.mode === 'intro' ? v3.set(THREE.MathUtils.lerp(THREE.MathUtils.lerp(24, 4, ipan), THREE.MathUtils.clamp(p.x, -8.5, 9.8), ik), .9, THREE.MathUtils.lerp(-5.2, p.z - .6, ik)) : S.mode === 'title' ? v3.set(Math.sin(t * .08) * 4, .8, -3.5) : S.mode === 'won2' ? v3.set(THREE.MathUtils.lerp(Math.min(p.x, 57), 54.5, THREE.MathUtils.smootherstep(S.w2, 1, 9)), THREE.MathUtils.lerp(.9, 3.4, THREE.MathUtils.smootherstep(S.w2, 1, 9)), THREE.MathUtils.lerp(p.z - .6, -9.6, THREE.MathUtils.smootherstep(S.w2, 1, 9))) : S.mode === 'won3' ? endCam3(v3, p) : S.ch3 ? v3.set(THREE.MathUtils.clamp(p.x, 74.2, 94.4), .9 + p.y * .7, THREE.MathUtils.clamp(p.z - .6, -10.2, 5.2)) : S.ch2 ? v3.set(THREE.MathUtils.clamp(p.x, 49.6, 58.4), .9 + p.y * .7, THREE.MathUtils.clamp(p.z - .6, -12.6, 5.2)) : S.mode === 'won' ? v3.set(THREE.MathUtils.lerp(26.8, 12, THREE.MathUtils.smootherstep(S.wt, 4, 14)), THREE.MathUtils.lerp(5.2, 1.2, THREE.MathUtils.smootherstep(S.wt, 4, 14)), -4.6) : v3.set(THREE.MathUtils.clamp(p.x, -8.5, S.gate ? (S.stage >= 6 ? 38.6 : 25.4) : 9.8), .9 + p.y * .7, THREE.MathUtils.clamp(p.z - .6, -4, 6));
   camT.lerp(goal, S.snap ? 1 : 1 - Math.exp(-dt * (S.mode === 'title' ? .6 : 3))); if (S.snap) { S.snap--; camExtra = S.mode === 'won' ? camExtra : 1; }
   const pitch = .86, d = camDist * camExtra;
   camera.position.set(camT.x, camT.y + Math.sin(pitch) * d, camT.z + Math.cos(pitch) * d); camera.lookAt(camT);
@@ -804,7 +819,7 @@ function loop() {
     v3.copy(p).add(up.set(0, .9, 0)).project(camera);
     D.tiltC = THREE.MathUtils.clamp(v3.y * .5 + .5, .2, .8); D.tiltAmt = MOBILE ? 13 : 16; D.tiltW = a < 1 ? .07 : .1; D.tiltF = .32; D.maxCoc = MOBILE ? 14 : 20;
     D.focus = camera.position.distanceTo(p); D.aper = 2.2;
-    if (S.mode === 'won' || S.mode === 'won3') { D.focus = camera.position.distanceTo(camT); D.tiltC = .55; D.tiltW = .2; }
+    if (S.mode === 'won' || S.mode === 'won3') { D.focus = camera.position.distanceTo(camT); D.tiltC = .55; D.tiltW = S.mode === 'won3' ? .32 : .2; }
     if (window.__cam) D.focus = camera.position.distanceTo(v3.set(window.__cam[3], window.__cam[4], window.__cam[5]));
   }
   post.bloom.strength = .55; post.bloom.radius = .65; post.bloom.threshold = .82;
