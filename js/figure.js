@@ -203,7 +203,7 @@ export function snufferFigure(head = false) {
 
 // ———————————— townsfolk ————————————
 export function folkFigure(who) {
-  seed = who === 'mags' ? 31 : 37; const F = newFig({ scale: who === 'mags' ? 1.3 : 1.38, self: .1 }), R = { ph: 0, amt: 0, t: Math.random() * 9, yaw: 0 };
+  seed = { mags: 31, hobb: 37, bram: 41, pip: 43 }[who]; const F = newFig({ scale: { mags: 1.3, hobb: 1.38, bram: 1.42, pip: 1.12 }[who], self: .1 }), R = { ph: 0, amt: 0, t: Math.random() * 9, yaw: 0 };
   R.hip = new THREE.Group(); F.body.add(R.hip);
   const SKIN = '#e2aa86', BOOT = '#3e2a1e';
   if (who === 'mags') {
@@ -225,6 +225,43 @@ export function folkFigure(who) {
     for (const s of [-1, 1]) H.c(T(sph(.02, 1, 1.2, .6), s * .052, .145, .13), '#241812', 0);
     for (const s of [-1, 1]) H.m(T(tor(.04, .012, 6, 14), s * .055, .27, .1).rotateX(0), '#9a7838').m(T(cyl(.034, .034, .01, 12).rotateX(Math.PI / 2), s * .055, .27, .105), '#8ab0c0');
     H.c(T(tor(.15, .01, 4, 18, Math.PI).rotateX(Math.PI / 2 - .2), 0, .26, .0), '#3a2418');
+    H.bake(F); R.head = H.g;
+  } else if (who === 'bram') {   // the canal barge hand: oilskin coat, sou'wester, a long pole with a hooked lantern
+    const COAT = '#3b4034', COAT2 = '#2e3229', HAT = '#454a3a', PANT = '#3a3028';
+    for (const s of [-1, 1]) { const L = new Part(R.hip, s * .09, .56, 0); L.c(T(cap(.075, .26), 0, -.22), PANT).c(T(cyl(.085, .08, .22), 0, -.42), '#1e2020').c(T(sph(.09, 1, .7, 1.4), 0, -.51, .04), '#1a1c1c', .1); L.bake(F); if (s < 0) R.legL = L.g; else R.legR = L.g; }
+    const Tq = new Part(R.hip);
+    Tq.c(lathe([[.27, .28], [.25, .5], [.225, .75], [.22, .92], [.15, 1.0], [.06, 1.03]], 18, .35, .02, 6), COAT, .1);   // the oilskin, open a little at the front
+    Tq.c(lathe([[.2, .35], [.19, .6], [.2, .9], [.14, .99]], 14), '#5a4636', .1);   // knitted jumper under it
+    for (const y of [.5, .63, .76, .89]) Tq.c(T(sph(.018), .06, y, .228), '#1a1a18', 0);
+    Tq.c(T(lathe([[.24, -.04], [.19, .02], [.13, .05]], 16, .5), 0, .97), COAT2, .1);   // collar
+    Tq.bake(F);
+    for (const s of [-1, 1]) { const A = new Part(R.hip, s * .235, .93, 0); A.c(T(cap(.064, .26), 0, -.18), COAT, .1).c(T(sph(.058, 1, 1.1, 1), 0, -.39), '#c89a7a'); A.bake(F); if (s < 0) R.armL = A.g; else R.armR = A.g; A.g.rotation.z = s * .1; }
+    R.armR.rotation.set(-.55, 0, .12);
+    const Po = new Part(R.armR, 0, -.4, .02); Po.c(T(cyl(.02, .024, 2.0, 6), 0, .45), '#5a3e26').m(T(tor(.06, .01, 4, 10, Math.PI * 1.2).rotateZ(-.3), .05, 1.48), '#3a3840'); Po.bake(F); R.pole = Po.g;
+    R.lan = lantern(F, R.pole, .8, '#ffb466'); R.lan.g.position.set(.1, 1.28, 0);
+    const H = new Part(R.hip, 0, 1.03, 0);
+    H.c(T(sph(.155, 1, 1.04, .96, 16, 12), 0, .15), '#c89272', .05).c(T(sph(.13, 1.05, .85, .8), 0, .06, .06), '#8a8278', .14).c(T(sph(.03, 1, .8, .9), 0, .14, .155), '#b87a60', .03);
+    for (const s of [-1, 1]) H.c(T(sph(.02, 1, 1.1, .6), s * .055, .18, .135), '#201410', 0).c(T(new THREE.BoxGeometry(.05, .014, .02).rotateZ(s * .2), s * .056, .215, .14), '#6a6258');
+    H.c(T(sph(.17, 1, .55, 1), 0, .25, -.01), HAT, .12).c(T(new THREE.LatheGeometry([V(.15, 0), V(.27, -.06), V(.3, -.1)], 18).scale(1, 1, 1.1), 0, .22, -.03), HAT, .12);
+    H.bake(F); R.head = H.g;
+  } else if (who === 'pip') {   // the lantern apprentice: scarf, patched jacket, a crate of oil bottles
+    const JK = '#6a6258', PATCH = '#a0503a', SCARF = '#8a5a3a', PANT = '#4a4038';
+    for (const s of [-1, 1]) { const L = new Part(R.hip, s * .07, .5, 0); L.c(T(cap(.06, .24), 0, -.2), PANT).c(T(sph(.075, 1, .72, 1.4), 0, -.45, .03), '#4a3020', .1); L.bake(F); if (s < 0) R.legL = L.g; else R.legR = L.g; }
+    const Tq = new Part(R.hip);
+    Tq.c(lathe([[.15, .44], [.175, .48], [.168, .62], [.16, .78], [.162, .88], [.12, .93], [.05, .96]], 16), JK, .12);
+    Tq.c(T(new THREE.BoxGeometry(.07, .07, .02).rotateZ(.2), .08, .7, .16), PATCH, .1).c(T(new THREE.BoxGeometry(.02, .5, .02).rotateZ(.7), 0, .72, .165), '#4a3020', .1);
+    Tq.c(T(tor(.12, .045, 8, 16).rotateX(Math.PI / 2), 0, .93), SCARF, .2).c(T(new THREE.BoxGeometry(.07, .26, .03).rotateZ(.15), .06, .8, .15), SCARF, .2);
+    for (const y of [.8, .7]) Tq.c(T(new THREE.BoxGeometry(.075, .02, .035).rotateZ(.15), .045 + (.8 - y) * .15, y, .168), '#c8a070', .1);
+    Tq.c(T(new THREE.BoxGeometry(.13, .12, .06), -.17, .48, .06), '#6a4a2e', .1);   // satchel
+    Tq.bake(F);
+    for (const s of [-1, 1]) { const A = new Part(R.hip, s * .19, .87, 0); A.c(T(cap(.048, .2), 0, -.15), JK, .1).c(T(sph(.05, 1, 1.1, 1), 0, -.32), '#c09070'); A.bake(F); if (s < 0) R.armL = A.g; else R.armR = A.g; A.g.rotation.set(-.85, 0, s * -.25); }
+    // the crate he carries, with three bottles of lamp oil
+    const Cr = new Part(R.hip, 0, .56, .28); Cr.c(new THREE.BoxGeometry(.34, .14, .2), '#8a6038', .12).c(T(new THREE.BoxGeometry(.03, .18, .03), -.16, .12, 0), '#7a5430').c(T(new THREE.BoxGeometry(.03, .18, .03), .16, .12, 0), '#7a5430').c(T(new THREE.BoxGeometry(.32, .025, .025), 0, .2, 0), '#7a5430');
+    Cr.bake(F); R.crate = Cr.g;
+    for (const x of [-.09, 0, .09]) { const b = glassMesh(F, new THREE.CylinderGeometry(.03, .035, .13, 8), '#ffa040', .6); b.position.set(x, .1, 0); R.crate.add(b); }
+    const H = new Part(R.hip, 0, .96, 0);
+    H.c(T(sph(.15, 1, 1.04, .96, 16, 12), 0, .14), '#e8b896', .03).c(T(sph(.155, 1.04, .7, 1.02), 0, .21, -.02), '#4a2e1c', .16).c(T(sph(.09, 1.3, .4, .6), .03, .25, .09), '#4a2e1c', .16).c(T(sph(.02, 1, .7, .8), 0, .12, .145), '#d89a78', .02);
+    for (const s of [-1, 1]) H.c(T(sph(.024, 1, 1.3, .6), s * .054, .15, .13), '#24160f', 0).c(T(sph(.006), s * .05 - .006, .165, .145), '#fff6e8', 0);
     H.bake(F); R.head = H.g;
   } else {   // Hobb
     const SHIRT = '#8a7a60', VEST = '#5a3a24', FLEECE = '#d6c6a4', PANT = '#4a3c2e', CAPC = '#6a5a48';

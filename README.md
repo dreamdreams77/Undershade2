@@ -16,6 +16,13 @@ What changed in version two:
 - **The underside** is an etching in deep plum ink on warm parchment: anti-aliased engraved lines instead of a pixel dither,
   inked edges on the walkable shadows, and the figurines printed as etched figures.
 - **Look**: a lighter blue mist with warm lamp pools, a slightly closer camera, and serif type (IM Fell English SC and Alegreya).
+- **Two more townsfolk with side errands**: Pip, Hobb's lantern apprentice at the end of Lampwick Quay (find his tinderbox past
+  the locked wall and take it to Hobb), and Bram the barge hand on the market quay (find his brass whistle in Ostrel's garden).
+  Each errand gives a piece of shade-glass for Mags and a full lantern.
+- **Story scenes**: the opening shows the town lit, then going dark lamp by lamp from the bell tower westward; the ending rings
+  the bell six times while the camera pulls back across the relit town, with captions.
+- **A fuller score** (`js/audio.js`): an eight-bar progression whose layers (pad, bass, music box, strings, celesta and brushes,
+  horn) come in as more lamps are lit.
 - Phones generate the surface textures a little smaller (`setK(3)`) so the town loads quickly.
 
 The rest of this file describes the game itself.
