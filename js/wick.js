@@ -28,7 +28,7 @@ export function makeWick() {
   W.animate = (vx, vz, dt) => F.animate(vx, vz, dt);
   W.setUnder = on => { F.setUnder(on); lamp.visible = !on; for (const g of ghosts) g.visible = !on; };
   // sink amount 0..1: the figure slides down through the ground plane (clipped at the surface)
-  W.setSink = (k, surf = 0) => { W.sink = k; F.body.position.y = -k * 2.3; clip.constant = -surf; };
+  W.setSink = (k, surf = root.position.y) => { W.sink = k; F.body.position.y = -k * 2.3; clip.constant = -surf; };
   W.setFrame = () => { };
   return W;
 }

@@ -19,7 +19,7 @@ function glyph(ch, col) { const c = document.createElement('canvas'); c.width = 
 
 export function makeSnuffer(tex, em, scene, opt) {
   // version two: a tall figurine in a ragged cloak and a pale mask, carrying the snuffer pole
-  const F = snufferFigure(); underSwap(F); const sprite = F.squash;
+  const F = snufferFigure(!!opt.head); underSwap(F); const sprite = F.squash;
   const root = F.root; scene.add(root);
   // the "!" when he spots you
   const bang = new THREE.Sprite(new THREE.SpriteMaterial({ map: glyph('!', '#ff5a4a'), depthTest: false, fog: false, transparent: true }));

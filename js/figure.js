@@ -125,6 +125,7 @@ export function wickFigure(clip) {
     A.c(T(cap(.05, .22), 0, -.16), JACK, .08).c(T(cyl(.058, .055, .1), 0, -.29), '#5a3c28').c(T(sph(.05, 1, 1.1, 1), 0, -.37), '#6a4630');
     A.bake(F); if (s < 0) R.armL = A.g; else R.armR = A.g; A.g.rotation.z = s * .08; }
   R.lan = lantern(F, R.armR, 1, '#ffb466'); R.lan.g.position.set(0, -.55, .02);
+  { const Cl2 = new Part(R.hip, -.17, .6, -.06); Cl2.m(T(sph(.07), 0, -.08), '#9a7838').m(T(cyl(.018, .018, .2, 6), 0, .04), '#7a5a28'); Cl2.bake(F); R.clap = Cl2.g; R.clap.visible = false; }   // Ostrel's clapper, once found
   R.flame = R.lan.glass;
   // head and hood
   const H = new Part(R.hip, 0, 1.03, 0);
@@ -152,9 +153,10 @@ export function wickFigure(clip) {
 }
 
 // ———————————— a Snuffer ————————————
-export function snufferFigure() {
-  seed = 23; const F = newFig({ scale: 1.24, self: .06 }), R = { ph: 0, amt: 0, t: Math.random() * 9, yaw: 0 };
-  const ROBE = '#2a2b36', CLOAK = '#1f2029', CAPL = '#262630', GLOVE = '#2b2420', MASK = '#ddd5c2', BRASS = '#8e7034';
+export function snufferFigure(head = false) {
+  // head = the Head Warden: taller, in an oxblood cloak with a brass-trimmed mantle, a gilded mask and a heavier bell
+  seed = head ? 29 : 23; const F = newFig({ scale: head ? 1.42 : 1.24, self: head ? .08 : .06 }), R = { ph: 0, amt: 0, t: Math.random() * 9, yaw: 0 };
+  const ROBE = head ? '#2c1a1e' : '#2a2b36', CLOAK = head ? '#3a1a1e' : '#1f2029', CAPL = head ? '#2e1418' : '#262630', GLOVE = '#2b2420', MASK = head ? '#e6dcc4' : '#ddd5c2', BRASS = '#8e7034';
   R.hip = new THREE.Group(); F.body.add(R.hip);
   for (const s of [-1, 1]) { const L = new Part(R.hip, s * .1, .5, 0); L.c(T(cap(.07, .3), 0, -.2), '#1e1c22').c(T(sph(.09, 1, .7, 1.5), 0, -.45, .05), '#1a1716', .1); L.bake(F); if (s < 0) R.legL = L.g; else R.legR = L.g; }
   const Tq = new Part(R.hip);
@@ -166,17 +168,21 @@ export function snufferFigure() {
   Tq.bake(F);
   const Cp = new Part(R.hip, 0, 1.45, -.02);
   Cp.c(lathe([[.44, -1.28], [.39, -.9], [.33, -.45], [.27, -.12], [.21, .04]], 20, 1.35, .16, 13), CLOAK, .14); Cp.bake(F); R.cape = Cp.g;
+  if (head) { const Tr = new Part(R.hip, 0, 1.45, 0); Tr.m(T(tor(.33, .016, 5, 24).rotateX(Math.PI / 2), 0, -.32), BRASS).m(T(tor(.025, .007, 4, 8).rotateY(Math.PI / 2), 0, -.05, .2), BRASS);
+    for (let i = 0; i < 7; i++) Tr.m(T(tor(.022, .006, 4, 8), Math.sin(i * .3 - .9) * .2, -.12 - Math.cos(i * .3 - .9) * .08, .2), BRASS);   // a chain across the chest
+    Tr.bake(F); }
   const Cl = new Part(R.hip, 0, 1.45, 0); Cl.c(lathe([[.37, -.34], [.32, -.18], [.24, -.02], [.14, .06], [.07, .08]], 20, 0, .09, 12), CAPL, .14).m(T(new THREE.BoxGeometry(.05, .03, .02), 0, .04, .15), '#55555c'); Cl.bake(F);
   for (const s of [-1, 1]) { const A = new Part(R.hip, s * .26, 1.36, 0); A.c(T(cap(.065, .36), 0, -.24), CLOAK, .1).c(T(sph(.062, 1, 1.2, 1), 0, -.5), GLOVE); A.bake(F); if (s < 0) R.armL = A.g; else R.armR = A.g; A.g.rotation.z = s * .1; }
   // the snuffer pole: a long iron rod with a crook and a bronze bell
   const Po = new Part(R.armR, 0, -.5, .02);
   Po.c(T(cyl(.018, .022, 2.3, 6), 0, .45), '#24222a').m(T(tor(.08, .012, 4, 12, Math.PI * 1.3).rotateZ(-.2), .07, 1.62), '#3a3840').m(T(tor(.05, .01, 4, 10, Math.PI * 1.2).rotateZ(Math.PI), -.05, 1.25), '#3a3840');
-  Po.m(T(new THREE.LatheGeometry([V(0, 0), V(.09, 0), V(.085, .02), V(.065, .08), V(.05, .15), V(.02, .17), V(0, .17)], 12), .15, 1.4), BRASS);
+  Po.m(T(new THREE.LatheGeometry([V(0, 0), V(.09, 0), V(.085, .02), V(.065, .08), V(.05, .15), V(.02, .17), V(0, .17)], 12).scale(head ? 1.5 : 1, head ? 1.5 : 1, head ? 1.5 : 1), .15, head ? 1.32 : 1.4), BRASS);
   Po.bake(F); R.pole = Po.g;
   const H = new Part(R.hip, 0, 1.5, 0);
   const hood = new THREE.SphereGeometry(.21, 18, 12, Math.PI / 2 + 1.05, Math.PI * 2 - 2.1, 0, 2.1); 
   H.c(T(sph(.17, 1, 1.1, 1), 0, .12, -.02), '#09090c', 0).c(T(hood.scale(1, 1.12, 1.05), 0, .13, -.01), CAPL, .12).c(T(new THREE.ConeGeometry(.08, .2, 10).rotateX(-1.1), 0, .33, -.15), CAPL, .1);
   H.c(T(sph(.13, .92, 1.25, .5, 16, 12), 0, .12, .085), MASK, .04);
+  if (head) H.m(T(tor(.115, .012, 4, 16, Math.PI).rotateZ(0), 0, .2, .1), '#b08a3a').m(T(new THREE.OctahedronGeometry(.03), 0, .3, .13), '#b08a3a');
   for (const s of [-1, 1]) H.c(T(sph(.03, 1.5, .55, .5), s * .048, .155, .145), '#050506', 0);
   H.c(T(sph(.014, 1, 1.6, .6), 0, .1, .15), '#c8c0ad', .02);
   H.bake(F); R.head = H.g;
