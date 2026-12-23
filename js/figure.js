@@ -153,10 +153,10 @@ export function wickFigure(clip) {
 }
 
 // ———————————— a Snuffer ————————————
-export function snufferFigure(head = false) {
+export function snufferFigure(head = false, o = {}) {
   // head = the Head Warden: taller, in an oxblood cloak with a brass-trimmed mantle, a gilded mask and a heavier bell
   seed = head ? 29 : 23; const F = newFig({ scale: head ? 1.42 : 1.24, self: head ? .08 : .06 }), R = { ph: 0, amt: 0, t: Math.random() * 9, yaw: 0 };
-  const ROBE = head ? '#2c1a1e' : '#2a2b36', CLOAK = head ? '#3a1a1e' : '#1f2029', CAPL = head ? '#2e1418' : '#262630', GLOVE = '#2b2420', MASK = head ? '#e6dcc4' : '#ddd5c2', BRASS = '#8e7034';
+  const ROBE = head ? '#2c1a1e' : o.lantern ? '#2a3230' : '#2a2b36', CLOAK = head ? '#3a1a1e' : o.lantern ? '#26302c' : '#1f2029', CAPL = head ? '#2e1418' : o.lantern ? '#2c3632' : '#262630', GLOVE = '#2b2420', MASK = head ? '#e6dcc4' : '#ddd5c2', BRASS = '#8e7034';
   R.hip = new THREE.Group(); F.body.add(R.hip);
   for (const s of [-1, 1]) { const L = new Part(R.hip, s * .1, .5, 0); L.c(T(cap(.07, .3), 0, -.2), '#1e1c22').c(T(sph(.09, 1, .7, 1.5), 0, -.45, .05), '#1a1716', .1); L.bake(F); if (s < 0) R.legL = L.g; else R.legR = L.g; }
   const Tq = new Part(R.hip);
@@ -176,8 +176,10 @@ export function snufferFigure(head = false) {
   // the snuffer pole: a long iron rod with a crook and a bronze bell
   const Po = new Part(R.armR, 0, -.5, .02);
   Po.c(T(cyl(.018, .022, 2.3, 6), 0, .45), '#24222a').m(T(tor(.08, .012, 4, 12, Math.PI * 1.3).rotateZ(-.2), .07, 1.62), '#3a3840').m(T(tor(.05, .01, 4, 10, Math.PI * 1.2).rotateZ(Math.PI), -.05, 1.25), '#3a3840');
-  Po.m(T(new THREE.LatheGeometry([V(0, 0), V(.09, 0), V(.085, .02), V(.065, .08), V(.05, .15), V(.02, .17), V(0, .17)], 12).scale(head ? 1.5 : 1, head ? 1.5 : 1, head ? 1.5 : 1), .15, head ? 1.32 : 1.4), BRASS);
+  if (!o.lantern) Po.m(T(new THREE.LatheGeometry([V(0, 0), V(.09, 0), V(.085, .02), V(.065, .08), V(.05, .15), V(.02, .17), V(0, .17)], 12).scale(head ? 1.5 : 1, head ? 1.5 : 1, head ? 1.5 : 1), .15, head ? 1.32 : 1.4), BRASS);
   Po.bake(F); R.pole = Po.g;
+  // the marsh's Lantern Warden carries a lantern of pale glass on the crook instead of the bell: its light breaks shadows
+  if (o.lantern) { R.lan = lantern(F, R.pole, 1.5, '#e4f2ff'); R.lan.g.position.set(.12, 1.42, 0); R.lan.glass.material.emissiveIntensity = 3.2; }
   const H = new Part(R.hip, 0, 1.5, 0);
   const hood = new THREE.SphereGeometry(.21, 18, 12, Math.PI / 2 + 1.05, Math.PI * 2 - 2.1, 0, 2.1); 
   H.c(T(sph(.17, 1, 1.1, 1), 0, .12, -.02), '#09090c', 0).c(T(hood.scale(1, 1.12, 1.05), 0, .13, -.01), CAPL, .12).c(T(new THREE.ConeGeometry(.08, .2, 10).rotateX(-1.1), 0, .33, -.15), CAPL, .1);
@@ -203,7 +205,7 @@ export function snufferFigure(head = false) {
 
 // ———————————— townsfolk ————————————
 export function folkFigure(who) {
-  seed = { mags: 31, hobb: 37, bram: 41, pip: 43, nell: 47 }[who]; const F = newFig({ scale: { mags: 1.3, hobb: 1.38, bram: 1.42, pip: 1.12, nell: 1.22 }[who], self: .1 }), R = { ph: 0, amt: 0, t: Math.random() * 9, yaw: 0 };
+  seed = { mags: 31, hobb: 37, bram: 41, pip: 43, nell: 47, corin: 53 }[who]; const F = newFig({ scale: { mags: 1.3, hobb: 1.38, bram: 1.42, pip: 1.12, nell: 1.22, corin: 1.4 }[who], self: .1 }), R = { ph: 0, amt: 0, t: Math.random() * 9, yaw: 0 };
   R.hip = new THREE.Group(); F.body.add(R.hip);
   const SKIN = '#e2aa86', BOOT = '#3e2a1e';
   if (who === 'mags') {
@@ -279,6 +281,28 @@ export function folkFigure(who) {
     for (const s of [-1, 1]) H.c(T(sph(.022, 1, 1.2, .6), s * .052, .15, .13), '#241812', 0);
     for (const s of [-1, 1]) H.c(T(sph(.05, .8, 1.6, .8), s * .13, .06, -.04), '#b0602a', .12);   // red-brown braids
     H.c(T(sph(.162, 1.02, .62, 1.02), 0, .22, -.01), CAPC, .16).c(T(tor(.15, .02, 4, 16).rotateX(Math.PI / 2), 0, .2), '#5a2222', .1).c(T(sph(.045), 0, .34, -.01), '#c8b890', .2);
+    H.bake(F); R.head = H.g;
+  } else if (who === 'corin') {   // chapter three: Corin the lighthouse keeper, Nell's father: a pea coat, a peaked keeper's cap, a white beard, an oil can and the crowbar he came ashore for
+    const COAT = '#232a3c', COAT2 = '#1a2030', PANT = '#2c2a2a', BRASS = '#b08a3a';
+    for (const s of [-1, 1]) { const L = new Part(R.hip, s * .09, .56, 0); L.c(T(cap(.075, .24), 0, -.2), PANT).c(T(cyl(.088, .082, .28, 10), 0, -.42), '#1c1c1e', .08).c(T(sph(.09, 1, .7, 1.4), 0, -.52, .04), '#161616', .1); L.bake(F); if (s < 0) R.legL = L.g; else R.legR = L.g; }
+    const Tq = new Part(R.hip);
+    Tq.c(lathe([[.26, .36], [.25, .52], [.235, .74], [.23, .9], [.16, .99], [.06, 1.02]], 18, .3, .02, 6), COAT, .1);   // the pea coat, double-breasted
+    Tq.c(lathe([[.2, .5], [.2, .7], [.2, .9], [.14, .98]], 14), '#c8c0b0', .1);   // a cream jumper under it
+    for (const y of [.55, .67, .79]) for (const x of [-.07, .07]) Tq.m(T(sph(.02), x, y, .232), BRASS);
+    Tq.c(T(lathe([[.25, -.05], [.2, .02], [.13, .05]], 16, .55), 0, .97), COAT2, .1);   // the turned-up collar
+    Tq.c(T(tor(.24, .018, 5, 18).rotateX(Math.PI / 2), 0, .56), '#2a2420');
+    Tq.bake(F);
+    for (const s of [-1, 1]) { const A = new Part(R.hip, s * .24, .93, 0); A.c(T(cap(.065, .26), 0, -.18), COAT, .1).c(T(sph(.058, 1, 1.1, 1), 0, -.39), '#c8967a'); A.bake(F); if (s < 0) R.armL = A.g; else R.armR = A.g; A.g.rotation.z = s * .12; }
+    // the oil can in his left hand, the crowbar in his right
+    const Can = new Part(R.armL, 0, -.47, .02); Can.m(T(cyl(.07, .075, .16, 10), 0, -.06), '#5a6a5a').m(T(new THREE.ConeGeometry(.035, .1, 8), 0, .07), '#4a5a4a').m(T(cyl(.008, .008, .16, 4).rotateZ(.9), .07, .05), '#4a5a4a').m(T(tor(.05, .008, 4, 10, Math.PI), 0, .04), '#3a3a3a'); Can.bake(F);
+    R.armR.rotation.set(-.3, 0, .15);
+    const Bar = new Part(R.armR, 0, -.42, .03); Bar.m(T(cyl(.014, .014, .9, 6), 0, -.1), '#3a3c44').m(T(tor(.05, .014, 5, 10, Math.PI).rotateZ(Math.PI), -.05, -.55), '#3a3c44'); Bar.bake(F); R.bar = Bar.g;
+    const H = new Part(R.hip, 0, 1.03, 0);
+    H.c(T(sph(.155, 1, 1.04, .96, 16, 12), 0, .15), '#d0a084', .05).c(T(sph(.14, 1.05, .95, .8), 0, .04, .07), '#e6e2d8', .12).c(T(sph(.05, 1.6, .45, .6), 0, .11, .14), '#e6e2d8', .1).c(T(sph(.03, 1, .8, .9), 0, .15, .155), '#c07a62', .03);
+    for (const s of [-1, 1]) H.c(T(sph(.02, 1, 1.1, .6), s * .055, .19, .135), '#201410', 0).c(T(new THREE.BoxGeometry(.055, .016, .02).rotateZ(s * -.15), s * .056, .225, .14), '#d8d4ca');
+    // the peaked keeper's cap with its brass badge
+    H.c(T(cyl(.15, .162, .13, 16), 0, .28, -.01), '#1a2030', .1).c(T(cyl(.158, .158, .02, 16), 0, .22, -.01), '#111', .05).c(T(new THREE.CylinderGeometry(.12, .12, .016, 14, 1, false, -Math.PI / 2 - .9, 1.8).scale(1, 1, .9), 0, .215, .06), '#111', .05);
+    H.m(T(new THREE.OctahedronGeometry(.025).scale(1, 1, .4), 0, .29, .15), BRASS);
     H.bake(F); R.head = H.g;
   } else {   // Hobb
     const SHIRT = '#8a7a60', VEST = '#5a3a24', FLEECE = '#d6c6a4', PANT = '#4a3c2e', CAPC = '#6a5a48';

@@ -8,6 +8,7 @@ import { makeWick } from './wick.js';
 import { folkFigure } from './figure.js';
 import { makeSwarm } from './moths.js';
 import { HB } from './harbour-data.js';
+import { MB, WROUTE, CAUSE, WLAMP } from './marsh-data.js';
 import { rain as rainFx } from './fx.js';
 import { setK, hdStats } from './hd.js';
 import { Input } from './input.js';
@@ -31,7 +32,10 @@ const camera = new THREE.PerspectiveCamera(30, 1, .5, 240);
 
 const W = buildWorld(CFG), G = W.grid, LA = W.lamps.A, LB = W.lamps.B, LC = W.lamps.C, LG = W.lamps.G, LAMPS = Object.values(W.lamps);
 const { M1, R1, M2, R2, BL, F1, F2, LW, HW, PA, PR, PS } = W.lamps; const HLS = [HW, PA, PR, PS];   // chapter two's harbour lamps
-const inTown = L => !HLS.includes(L);
+const { K1, K2, K3, KC, KS, FL, WL, NB } = W.lamps; const MLS = [K1, K2, K3, KC, KS, FL, WL, NB];   // chapter three's marsh lamps (WL: the Lantern Warden's)
+const inTown = L => !HLS.includes(L) && !MLS.includes(L);
+// the lamps that belong to the chapter being played: the journal counts them and the score grows with them
+const chapLamps = () => LAMPS.filter(L => !L.barge && (S.ch3 ? MLS.includes(L) && L !== WL && L !== KC && L !== KS && L !== NB : S.ch2 ? HLS.includes(L) && L !== PS : inTown(L)));
 const loader = new THREE.TextureLoader();
 const tex = null, em = null, stex = null, sem = null;   // version two draws its characters as figurines, not sprite sheets
 const wick = makeWick(tex, em); W.scene.add(wick.root);
@@ -43,14 +47,18 @@ const N3 = makeSnuffer(stex, sem, W.scene, { route: [[15.0, -4.7], [18.3, -3.85]
 const N4 = makeSnuffer(stex, sem, W.scene, { head: true, route: [[27.9, -4.6], [27.95, -4.6]], snuffs: [], walk: () => false }); N4.root.visible = false; N4.cone.visible = false;   // version two: the Head Warden is his own figurine
 // chapter two: a Snuffer walks the harbour wharf and puts out the boathouse lamp
 const N5 = makeSnuffer(stex, sem, W.scene, { route: [[58.6, 5.3], [49.6, 5.3]], snuffs: [], waits: [2.4, 2.0], walk: (x, z) => G.isLand(x, z) && x > 46 && x < 63.5 && z > 2.5 && z < 7.3 }); N5.root.visible = false; N5.cone.visible = false;
-const NS = [N, N2, N3, N5]; const MOVERS = [wick.root.position, N.root.position, N2.root.position, N3.root.position, N5.root.position]; NS.forEach(n => W.under.hide.push(n.cone));
+// chapter three: the Lantern Warden wades the drowned causeway with a pale lamp. He puts nothing out: where his light falls,
+// shadows of every colour break (a 'pale' lamp on the shadow grid)
+const N6 = makeSnuffer(stex, sem, W.scene, { lantern: true, y: -.45, route: WROUTE, snuffs: [], waits: [3.2, 1.2], walk: (x, z) => x > CAUSE.x0 + .4 && x < WROUTE[1][0] + .2 && Math.abs(z - CAUSE.z) < .45 }); N6.root.visible = false; N6.cone.visible = false; N6.speed = 1.0;
+WL.lan.visible = false;   // the warden's own figurine carries the lantern you see
+const NS = [N, N2, N3, N5, N6]; const MOVERS = [wick.root.position, N.root.position, N2.root.position, N3.root.position, N5.root.position, N6.root.position]; NS.forEach(n => W.under.hide.push(n.cone));
 // the two townsfolk still awake: Hobb the old lamplighter in Lamp Square, Mags the glazier behind her stall
 // the townsfolk still awake: Hobb the old lamplighter in Lamp Square, Mags the glazier behind her stall, and (version two)
 // Bram the barge hand on the market quay and Harmon, Hobb's apprentice, at the end of Lampwick Quay
 W.bramAt = new THREE.Vector3(16.3, 0, -2.7); W.pipAt = new THREE.Vector3(-12.6, 0, 8.9);
-W.nellAt = new THREE.Vector3(53.6, 0, 3.5);
-const FOLK = ['hobb', 'mags', 'bram', 'pip', 'nell'].map((who, row) => { const fig = folkFigure(who), at = { hobb: W.hobbAt, mags: W.magsAt, bram: W.bramAt, pip: W.pipAt, nell: W.nellAt }[who];
-  fig.root.position.copy(at); fig.R.yaw = { hobb: .5, mags: -.35, bram: 0, pip: .9, nell: -.6 }[who]; fig.body.rotation.y = fig.R.yaw; W.scene.add(fig.root);
+W.nellAt = new THREE.Vector3(53.6, 0, 3.5); W.corinAt = new THREE.Vector3(82.5, 0, 2.5);
+const FOLK = ['hobb', 'mags', 'bram', 'pip', 'nell', 'corin'].map((who, row) => { const fig = folkFigure(who), at = { hobb: W.hobbAt, mags: W.magsAt, bram: W.bramAt, pip: W.pipAt, nell: W.nellAt, corin: W.corinAt }[who].clone();
+  fig.root.position.copy(at); fig.R.yaw = { hobb: .5, mags: -.35, bram: 0, pip: .9, nell: -.6, corin: -.4 }[who]; fig.body.rotation.y = fig.R.yaw; W.scene.add(fig.root);
   return { who, m: fig.root, fig, t: { offset: { x: 0 } }, pos: at, blink: 2 + row * 1.3 }; });
 // side errands (Harmon keeps the id 'pip', so saves from before his rename still work): Harmon's tinderbox (for Hobb) on the far end of the south quay; Bram's brass whistle in Ostrel's garden
 const ERR = [['pip', 2.2, 8.9, 'box'], ['bram', 16.2, 4.6, 'whistle']].map(([who, x, z, kind]) => { const g = new THREE.Group(), brass = new THREE.MeshStandardMaterial({ color: '#a8823c', roughness: .3, metalness: .8, emissive: '#5a3a10', emissiveIntensity: .4 });
@@ -70,10 +78,11 @@ const KEEP = new Set([...GLASS.map(g => g.s), F.ring]); for (const r of [wick.ro
 const U = new Underside(W, KEEP);
 const input = new Input($('c'), ui), sfx = new Sfx();
 // —— version two: moth swarms, passing rain, the hooded lantern ——
-const SWARMS = [[23.0, -3.3], [18.4, 5.6], [32.0, -6.0], [57.6, 5.0]].map(([x, z], i) => { const s = makeSwarm(W.scene, new THREE.Vector3(x, 0, z), MOBILE ? 22 : 30, i + 1); W.under.hide.push(s.pts); return s; });
+const SWARMS = [[23.0, -3.3], [18.4, 5.6], [32.0, -6.0], [57.6, 5.0], [97.2, 6.2]].map(([x, z], i) => { const s = makeSwarm(W.scene, new THREE.Vector3(x, 0, z), MOBILE ? 22 : 30, i + 1); W.under.hide.push(s.pts); return s; });
 const RAIN = rainFx(MOBILE ? 260 : 520, [0, 0, 0, 1, 9, 1], { opacity: .28, len: .8 }); RAIN.visible = false; W.scene.add(RAIN); W.under.hide.push(RAIN);
 const EXPOSED = ['A', 'B', 'C', 'M1', 'R1', 'M2', 'R2', 'GL', 'LW', 'HW'].map(id => W.lamps[id]).filter(Boolean);
 const RB = [0, 0, 0, 0, 0, 0];
+function setMist(c) { W.scene.fog.color.set(c); W.water.material.uniforms.fogColor.value.set(c); }   // the scene's mist and the water's own
 function setDim(on) { S.dim = on; document.body.classList.toggle('dimmed', on); sfx.play(on ? 'hood' : 'unhood'); buzz(10); }
 function rainTick(dt) {
   const R = S.rain || (S.rain = { k: 0, left: 0, next: 70, n: 0 }), may = S.gate && (S.mode === 'play' || S.mode === 'under') && !S.final;
@@ -82,7 +91,7 @@ function rainTick(dt) {
   RAIN.visible = R.k > .02; RAIN.material.opacity = .3 * R.k;
   const c = camT; RB[0] = c.x - 13; RB[1] = -.6; RB[2] = c.z - 9; RB[3] = c.x + 13; RB[4] = 9; RB[5] = c.z + 7; RAIN.userData.box = RB;
   if (RAIN.visible) RAIN.userData.update(S.t, [-5, 0]);
-  if (W.scene.fog) W.scene.fog.density = .024 + .012 * R.k; sfx.setRain?.(R.k);
+  if (W.scene.fog) W.scene.fog.density = (S.ch3 ? .03 : .024) + .012 * R.k; sfx.setRain?.(R.k);
   // during a shower, now and then an exposed lamp near Wick gutters out (never in gentle mode, at most three a shower)
   if (want && !S.gentle && R.n < 3 && (R.cd -= dt) <= 0) { R.cd = 4 + Math.random() * 3; const p = wick.root.position;
     const L = EXPOSED.filter(L => L.on && !L.carried && flat(p, L.group.position) < 14).sort(() => Math.random() - .5)[0];
@@ -96,7 +105,7 @@ function mothTick(dt, t) {
   if (S.gate) document.body.classList.add('hasdim');
 }
 const posts = [...LAMPS.filter(L => L.kind !== 'portable').map(L => [L.group.position.x, L.group.position.z]), [-11.6, 3.4], ...W.hooks.map(h => [h.group.position.x, h.group.position.z])].map(([x, z]) => ({ x, z, r: .18 }));
-posts.push({ x: W.hobbAt.x, z: W.hobbAt.z, r: .3 }, { x: W.magsAt.x, z: W.magsAt.z, r: .3 }, { x: W.bramAt.x, z: W.bramAt.z, r: .3 }, { x: W.pipAt.x, z: W.pipAt.z, r: .26 });
+posts.push({ x: W.hobbAt.x, z: W.hobbAt.z, r: .3 }, { x: W.magsAt.x, z: W.magsAt.z, r: .3 }, { x: W.bramAt.x, z: W.bramAt.z, r: .3 }, { x: W.pipAt.x, z: W.pipAt.z, r: .26 }, { x: W.corinAt.x, z: W.corinAt.z, r: .3 });
 
 // —— Rendering size: phones render fewer pixels and fewer blur taps; slow devices step down further ——
 let scale = +(QS.get('scale') || (MOBILE ? Math.min(devicePixelRatio, 1.6) : Math.min(devicePixelRatio, 2))); const baseScale = scale;
@@ -148,7 +157,7 @@ function actTarget() {
   c(flat(p, W.sluice.at) - .3, { kind: 'sluice' });
   if (p.y > 2.2 && flat(p, W.rope.at) < 1.3) c(.1, { kind: 'ring' });
   for (const L of LAMPS) {
-    if (L.barge || Math.abs(L.group.position.y - p.y) > 1.1) continue;
+    if (L.barge || L.warden || L.boatLamp || Math.abs(L.group.position.y - p.y) > 1.1) continue;
     const d = flat(p, L.group.position) - .15;
     if (!L.on) c(d, { kind: 'light', L }); else if (L === LB) c(d, { kind: 'take', L }); else if (L === LC && !S.pulley) c(d, { kind: L.lowered ? 'raise' : 'lower', L });
   }
@@ -173,8 +182,9 @@ function doAct() {
   if (a.kind === 'light' && S.dim) { sfx.play('nope'); toast(`Your lantern is hooded. Press ${KEY().dim} to unhood it and light the lamp.`, 3); return; }
   if (a.kind === 'beacon') { if (S.dim) { sfx.play('nope'); toast(`Your lantern is hooded. Press ${KEY().dim} to unhood it.`, 3); return; } lightBeacon(); return; }
   if (a.kind === 'light') {
-    a.L.on = true; a.L.boost = 2.6; a.L.sync(); sfx.play('light'); F.burst(a.L.light.position); S.shake = .12; progress();
-    if (a.L === BL) bellLamp(); else if (a.L === LG) openGate(); else if (a.L === LA) toast('The lamp throws real shadows now.'); else if (a.L.col === 'rose' && !S.metRose) { S.metRose = true; toast(S.rose ? 'A rose flame. Its shadows only hold you through rose glass.' : 'A rose flame. Its shadows look different, somehow.', 4); }
+    a.L.on = true; a.L.boost = 2.6; a.L.sync(); sfx.play('light'); F.burst(a.L.light.position); S.shake = .12; if (a.L.peat) { a.L.burn = a.L.peat * (S.gentle ? 2 : 1); a.L.fade = 1; } progress();
+    if (a.L === FL) fenLight(); else if (a.L === K1) toast(S.peatSaid ? 'The peat catches again.' : 'Peat burns hot and quick. The creels throw an amber shadow to the islet, but not for long.', 4); else if (a.L === K3) toast('The windpump throws its amber shadow out over the water. The peat won\'t last.', 4); else if (a.L === K2) toast('A rose lamp. The drying rack\'s rose shadow runs east across the channel.', 4);
+    else if (a.L === BL) bellLamp(); else if (a.L === LG) openGate(); else if (a.L === LA) toast('The lamp throws real shadows now.'); else if (a.L.col === 'rose' && !S.metRose) { S.metRose = true; toast(S.rose ? 'A rose flame. Its shadows only hold you through rose glass.' : 'A rose flame. Its shadows look different, somehow.', 4); }
     else if (a.L === R2 || a.L === M2) { if (R2.on && M2.on) toast('Two lamps, two colours of shadow, crossing over the moat.', 4); } else if (a.L === LC && !S.metC) { S.metC = true; toast('A lamp on a rope. Lower it and its shadows grow long.', 4); }
     else if (a.L === PA) toast('The crates throw an amber shadow out along the pier, over the water.', 4); else if (a.L === PR) toast('A rose lamp. The mooring post throws its rose shadow out toward the rock.', 4);
   } else if (a.kind === 'lower' || a.kind === 'raise') { pulley(a.L, a.kind === 'lower'); progress();
@@ -204,6 +214,8 @@ const NOTE = {
   keeper: ['The keeper\'s log, on the landing', '<p class="note">Night of the frost. Oil for one more night. The lens room door has swollen shut again; I am going ashore for a crowbar and more oil. Nell, if you read this, keep the customs lamp burning. Its blue shadow is the way back to the rock if the boat is gone.</p>'],
   harbour: ['A chalked board by the boathouse', '<p class="note">Harbour notice. No lights, by order of the Wardens. Ships to stand off until the Bell speaks.</p><p class="note">Underneath, in another hand: <i>The Bell has spoken. Light the tower.</i></p>'],
   ward: ['A sign on the shelf', '<p class="note">The Low Ward. Mind the water. The sluice wheel drains the ward or lets it fill; the old channel down the middle never drains.</p>'],
+  tally: ["Corin's tally board, by the hut", '<p class="note">Nights out here: thirty-one. Oil: one flask, half gone.</p><p class="note">The pale warden wades the drowned causeway, the west end to the last stake and back. His lamp breaks every shadow it touches, whatever the colour. He rests longest at the west end, by the old creels.</p><p class="note">Fen Light still dark. No boat will find the channel without it.</p>'],
+  fen: ['An order nailed to the windpump', '<p class="note">By order of the Wardens: the Fen Light stays dark and the marsh is closed. The Lantern Warden walks the causeway until the Bell speaks.</p><p>Underneath, in chalk: <i>It has spoken. Somebody tell him.</i></p>'],
   flood: ['A note tied to the clapper', '<p class="note">I mended the clapper, and then the sluice jammed and the water came up around me. If you find this, carry it up the outside stair and ring. The Head Warden will follow you. He thinks the dark is kinder. It is not.</p><p>Ostrel</p>'],
 };
 function story(who, html, note) { ui.story.querySelector('#storywho').textContent = who; $('storytxt').innerHTML = html; openCard(ui.story); $('storyok').textContent = note ? 'Put it back' : 'Go on'; }
@@ -213,6 +225,13 @@ function closeCard() { if (!cardOpen) return; cardOpen.classList.remove('on'); c
 function talk(f) {
   sfx.play('talk'); S.talked[f.who] = (S.talked[f.who] || 0) + 1;
   const E = who => ERR.find(e => e.who === who);
+  if (f.who === 'corin') {
+    if (S.ch3 === 2) story('Corin', '<p>There she is, at the oars. Thirty-one nights, and she still rows like her mother. Thank you, Wick.</p>');
+    else if (S.talked.corin > 1) story('Corin', `<p>Watch the Lantern Warden, not the water. When he wades to the west end, by the creels, his light can't reach the rack's shadow. That's when you go.</p><p>Past the channel, the windpump's peat lamp and the old sea-blue channel lamp will take you to the mound.</p>`);
+    else { story('Corin, the lighthouse keeper', '<p>It was you who lit the lighthouse? I saw the beam come round and I nearly wept. I\'m Corin, Nell\'s father. I keep that light.</p><p>The night of the frost I came ashore for oil, and the Wardens shut the harbour behind me. I\'ve been out here since, trying to get home through the reeds. That little blue lamp was all I had to answer with.</p><p>There\'s a warden out here who doesn\'t snuff lamps. He carries one, a pale one, and where its light falls, shadows come apart. He wades that drowned causeway all night.</p><p>Past him, on the mound, is the Fen Light. Boats used it to find the channel through the marsh. Light it, and Nell can row in and fetch me.</p>');
+      cardNext = () => { S.oil = 1; sfx.play('oil'); ui.goal.textContent = 'Light the Fen Light on the mound'; save(); toast('Corin filled your lantern from his flask.', 3); }; }
+    return; }
+  if (f.who === 'nell' && S.ch3 === 2) { story('Nell', "<p>He's thinner than I remember, and he smells of eels. I don't care. Thank you, Wick.</p>"); return; }
   if (f.who === 'nell') {
     if (!S.sea) { story('Nell, the keeper\'s daughter', '<p>You lit the Bell! I heard it all the way out here. But look: the lighthouse is still dark, and there\'s a ship out there waiting to come in.</p><p>Dad went ashore for oil the night of the frost and the Wardens never let him back. The boat\'s gone, but you don\'t need a boat, do you? I saw you walk through shadows.</p><p>Take this. It\'s a sliver of the old lens. Sea-blue glass. The customs lamp across the water still burns sea-blue.</p>');
       cardNext = () => { S.sea = true; document.body.classList.add('hassea'); sfx.play('glass'); save();
@@ -357,8 +376,13 @@ const TOWNNOTES = () => { const ns = W.notes.filter(n => n.pos.x < 45); return {
 const LHCAPS = [[.6, 'The lens catches.'], [3.4, 'Out on the water, a ship turns toward the light.'], [7.4, 'The harbour has its light again.']];
 const END1 = { h: $('end').querySelector('h1').innerHTML, p: $('endtxt').textContent };
 function endCard(n) {
-  $('ch2btn').hidden = n !== 1;
+  $('ch2btn').hidden = n !== 1; $('ch3btn').hidden = n !== 2;
   if (n === 1) { $('end').querySelector('h1').innerHTML = END1.h; $('endtxt').textContent = END1.p; return; }
+  if (n === 3) { $('end').querySelector('h1').innerHTML = 'The way<br><span>home</span>';
+    $('endtxt').textContent = 'The Fen Light shows the channel through the reeds, and the keeper goes home with his daughter. Out on the causeway, a warden sets down a pale lamp and does not pick it up again.';
+    const t = S.time - (S.ch3T || 0), m = Math.floor(t / 60), sec = String(Math.floor(t % 60)).padStart(2, '0'), mn = W.notes.filter(q => q.pos.x >= 69);
+    ui.stats.innerHTML = `<span><b>${m}:${sec}</b> in the marsh</span><span><b>${S.seen}</b> ${S.seen === 1 ? 'time' : 'times'} seen</span><span><b>${mn.filter(q => S.notes[q.id]).length} of ${mn.length}</b> marsh notes</span>`;
+    $('medals').innerHTML = ''; return; }
   $('end').querySelector('h1').innerHTML = 'The light<br><span>holds</span>';
   $('endtxt').textContent = 'The lighthouse turns over the harbour, and the ship comes in out of the dark. On the far shore, a small light answers.';
   const m = Math.floor((S.time - (S.ch2T || 0)) / 60), sec = String(Math.floor((S.time - (S.ch2T || 0)) % 60)).padStart(2, '0'), hn = W.notes.filter(q => q.pos.x >= 45);
@@ -367,7 +391,7 @@ function endCard(n) {
 }
 function startCh2(cont) {
   S.ch2 = 1; S.ch2T = S.time; S.free = false; S.mode = 'play'; S.gate = 1; S.rose = true; S.stage = Math.max(S.stage, 6); S.carry = null; S.final = null;
-  document.body.classList.add('hasrose'); $('gkey').hidden = false; $('ch2menu').hidden = true; if (S.sea) document.body.classList.add('hassea');
+  document.body.classList.add('hasrose'); $('gkey').hidden = false; $('ch2menu').hidden = true; $('ch3menu').hidden = true; if (S.sea) document.body.classList.add('hassea');
   for (const L of LAMPS) { if (inTown(L)) L.on = true; L.carried = false; } PS.on = true; LAMPS.forEach(L => L.sync());
   W.windows.forEach(q => q.material.emissiveIntensity = 1.8); W.lhWins.forEach(q => q.material.emissiveIntensity = 0);
   Object.assign(BOUNDS, HB); NS.forEach(n => { n.snuffs = []; }); N5.snuffs = [HW]; N5.root.visible = N5.cone.visible = true; N5.reset();
@@ -380,7 +404,51 @@ function lightBeacon() {
   S.ch2 = 2; S.mode = 'won2'; S.w2 = 0; W.beacon.on = true; W.beacon.pivot.visible = W.beacon.core.visible = true; sfx.play('win'); S.shake = .2; buzz([30, 60, 30]);
   W.lhWins.forEach(q => q.material.emissiveIntensity = 2); document.body.classList.add('cine'); ui.goal.textContent = 'The light holds';
 }
-function roam2() { S.free = true; S.mode = 'play'; ui.end.classList.remove('on'); document.body.classList.remove('end-on'); N5.snuffs = []; ui.goal.textContent = 'The harbour is lit.'; S.snap = 0; input.clear(); }
+function roam2() { S.free = true; S.mode = 'play'; $('ch3menu').hidden = false; ui.end.classList.remove('on'); document.body.classList.remove('end-on'); N5.snuffs = []; ui.goal.textContent = 'The harbour is lit.'; S.snap = 0; input.clear(); }
+
+// —— Chapter three: the salt marsh past the harbour (version two) ——
+// The small light that answered the lighthouse is Corin, the keeper, stranded on an islet. Three shadow crossings: a peat
+// lamp that burns out, the Lantern Warden's pale light that breaks shadows, and an amber-to-sea-blue swap to the Fen Light.
+const CH3AT = [new THREE.Vector3(72.0, 0, 5.4), new THREE.Vector3(80.0, 0, 2.6), new THREE.Vector3(91.0, 0, 3.6)];
+const MCAPS = [[.6, 'The Fen Light burns over the reeds.'], [3.6, 'Out on the drowned causeway, the Lantern Warden lowers his pale lamp.'], [7.2, 'From the harbour, a small boat comes in along the channel.'], [10.8, 'Nell rows her father home.']];
+const BOATPATH = [[64.5, -.4], [76.5, -.6], [80.4, -2.2], [82.4, -2.35]].map(([x, z]) => new THREE.Vector3(x, WATER_Y, z));
+function startCh3(cont) {
+  S.ch2 = 0; S.ch3 = 1; S.ch3T = S.time; S.free = false; S.mode = 'play'; S.gate = 1; S.rose = true; S.sea = true; S.stage = Math.max(S.stage, 6); S.carry = null; S.final = null; S.ch3st = S.ch3st || 0;
+  document.body.classList.add('hasrose', 'hassea'); $('gkey').hidden = false; $('ch2menu').hidden = true; $('ch3menu').hidden = true; setMist('#1d2e30');   // the marsh's own mist: greener and closer
+  for (const L of LAMPS) { L.carried = false; L.burn = 0; L.fade = 1; if (inTown(L) || HLS.includes(L)) L.on = true; else if (MLS.includes(L)) L.on = L === KC || L === KS || L === WL || (L === K2 && S.ch3st >= 2); } LAMPS.forEach(L => L.sync());
+  W.windows.forEach(q => q.material.emissiveIntensity = 1.8); W.lhWins.forEach(q => q.material.emissiveIntensity = 2);
+  const B = W.beacon; B.on = true; B.k = 1; B.pivot.visible = B.core.visible = true; W.ship.position.set(58, -.6, -19.5);   // the lighthouse still turns behind you
+  Object.assign(BOUNDS, MB); NS.forEach(n => { n.snuffs = []; }); N5.root.visible = N5.cone.visible = false;
+  N6.root.visible = N6.cone.visible = true; N6.halt = false; N6.speed = S.gentle ? .8 : 1.0; N6.waits = [S.gentle ? 6 : 3.2, 1.2]; N6.reset();
+  FOLK.forEach(f => { if (f.who === 'nell') { f.m.position.copy(W.nellAt); f.pos.copy(W.nellAt); } if (f.who === 'corin') { f.m.position.copy(W.corinAt); f.pos.copy(W.corinAt); f.fig.R.yaw = -.4; f.fig.body.rotation.y = -.4; } }); W.boat.visible = false;
+  if (U.on) setUnder(false); wick.setSink(0); const at = CH3AT[Math.min(2, S.ch3st)]; wick.root.position.copy(at); S.check.copy(at); S.snap = 3; S.oil = 1; setGlass('amber', true);
+  ui.end.classList.remove('on'); document.body.classList.remove('end-on', 'cine'); ui.cap.classList.remove('on'); ui.goal.textContent = S.talked.corin ? 'Light the Fen Light on the mound' : 'Find the small light in the marsh';
+  if (!cont) story('Chapter three: the marsh', '<p>When the lighthouse turned, a small blue light answered from the far shore, out past the harbour where the wharf crumbles into the salt marsh.</p><p>Out there the reeds grow taller than a man, and the water never quite decides where it is. Wick goes to see who answered.</p>');
+  save(); input.clear();
+}
+function fenLight() {
+  S.ch3 = 2; S.mode = 'won3'; S.w3 = 0; FL.on = true; FL.boost = 3; FL.sync(); sfx.play('win'); S.shake = .2; buzz([30, 60, 30]); N6.halt = true; N6.bang.visible = N6.qm.visible = false;
+  for (const L of [K1, K3, K2]) { L.on = true; L.burn = 0; L.fade = 1; L.sync(); }
+  { const c = FOLK.find(f => f.who === 'corin'); c.m.position.set(82.4, 0, -1.05); c.pos.copy(c.m.position); c.fig.R.yaw = Math.PI; c.fig.body.rotation.y = Math.PI; }   // the keeper waits at the water's edge
+  document.body.classList.add('cine'); ui.goal.textContent = 'The way home';
+}
+function roam3() { S.free = true; S.mode = 'play'; ui.end.classList.remove('on'); document.body.classList.remove('end-on'); ui.goal.textContent = 'The marsh is lit, and the keeper is going home.'; S.snap = 0; input.clear(); }
+// peat lamps burn for a while, then go out; your lantern can light them again
+function peatTick(dt) {
+  if (S.ch3 !== 1 || S.free) return;
+  for (const L of [K1, K3]) { if (!L.on || !(L.burn > 0)) continue; L.burn -= dt; L.fade = L.burn < 6 ? (.3 + .7 * L.burn / 6) * (.85 + .15 * Math.sin(S.t * 11 + L.group.position.x)) : 1;
+    if (L.burn <= 0) { L.on = false; L.burn = 0; L.fade = 1; L.burnedAt = S.t; L.sync(); sfx.play('gutter'); F.twinkle(L.light.position);
+      if (!U.on && flat(wick.root.position, L.group.position) < 12) { toast(S.peatSaid ? 'The peat burned out.' : 'The peat burned out. Your lantern can light it again.', 3); S.peatSaid = true; } } }
+}
+// the Lantern Warden's pale lamp rides on his pole; its light on the shadow grid follows a few times a second
+const v3w = new THREE.Vector3();
+function wardenTick(dt) {
+  if (!N6.root.visible) return;
+  N6.fig.R.lan.glass.getWorldPosition(v3w); WL.group.position.set(v3w.x, v3w.y - 1.1, v3w.z); WL.group.updateMatrixWorld(true); WL.light.position.copy(WL.flamePos());
+  WL.gridT = (WL.gridT || 0) - dt; if (WL.gridT <= 0) { WL.gridT = MOBILE ? .2 : .12; G.setLamp(WL.gl, WL.on, WL.flamePos()); }
+  if (N6.halt) N6.fig.animate(FL.group.position.x - N6.root.position.x, FL.group.position.z - N6.root.position.z, 0, dt, { snuff: S.w3 > 3.4 ? Math.min(1, (S.w3 - 3.4) * .8) * .5 : 0 });
+}
+const wardenNear = (x, z, r = WLAMP.R - .6) => WL.on && Math.hypot(WL.light.position.x - x, WL.light.position.z - z) < r;
 function reset() { S.dim = false; document.body.classList.remove("dimmed");
   for (const L of LAMPS) { L.on = L === M1 || !!L.barge; L.carried = false; L.boost = 1; }
   S.rose = false; S.ups = {}; S.spent = 0; S.notes = {}; S.talked = {}; S.bonus = 0; ERR.forEach(e => { e.got = e.done = false; e.g.visible = true; }); S.gate = 0; S.gateT = 0; BOUNDS.x1 = 13.6; W.openGate(0); setGlass('amber', true); document.body.classList.remove('hasrose'); $('gkey').hidden = true;
@@ -392,7 +460,10 @@ function reset() { S.dim = false; document.body.classList.remove("dimmed");
   if (U.on) setUnder(false);
   S.ch2 = 0; S.sea = false; document.body.classList.remove('hassea', 'sea'); Object.assign(BOUNDS, { x0: -13.6, x1: 13.6, z0: -7.2, z1: 9.4 }); W.beacon.on = false; W.beacon.k = 0; W.beacon.pivot.visible = W.beacon.core.visible = false; W.beacon.lamp.material.emissiveIntensity = 0; W.beacon.light.intensity = 0; W.ship.position.set(68, -.6, -24);
   N5.root.visible = N5.cone.visible = false; endCard(1);
-  S.free = false; NS.forEach((n, i) => { n.snuffs = [[LC], [LB], [R1], []][i]; }); Object.assign(S, { mode: 'play', oil: 1, carry: null, seenUnder: false, crossed: false, east: false, wt: 0, inv: 0, pulley: null, stage: 0, glass: 0, seen: 0, caught: 0, time: 0, stuckT: 0, zone: '', zones: {} }); S.check.copy(START); NS.forEach(n => n.reset());
+  setMist('#1f2a40'); S.ch3 = 0; S.ch3st = 0; S.peatSaid = false; S.metN6 = false; S.c3a = false; N6.root.visible = N6.cone.visible = false; N6.halt = false; W.boat.visible = false; $('ch3menu').hidden = true;
+  for (const L of MLS) { L.on = false; L.burn = 0; L.fade = 1; L.sync(); }
+  FOLK.forEach(f => { if (f.who === 'nell') { f.m.position.copy(W.nellAt); f.pos.copy(W.nellAt); } if (f.who === 'corin') { f.m.position.copy(W.corinAt); f.pos.copy(W.corinAt); f.fig.R.yaw = -.4; f.fig.body.rotation.y = -.4; } });
+  S.free = false; NS.forEach((n, i) => { n.snuffs = [[LC], [LB], [R1], [], []][i]; }); Object.assign(S, { mode: 'play', oil: 1, carry: null, seenUnder: false, crossed: false, east: false, wt: 0, inv: 0, pulley: null, stage: 0, glass: 0, seen: 0, caught: 0, time: 0, stuckT: 0, zone: '', zones: {} }); S.check.copy(START); NS.forEach(n => n.reset());
   GLASS.forEach(g => g.got = false); OIL.forEach(o => o.got = false); F.endT = 0;
   LC.lowered = false; LC.setH(LC.high); LC.sync();
   wick.root.position.copy(START); wick.setSink(0); ui.end.classList.remove('on'); document.body.classList.remove('end-on'); ui.goal.textContent = 'Light the great lamp across the canal';
@@ -402,7 +473,25 @@ function reset() { S.dim = false; document.body.classList.remove("dimmed");
 const KEY = () => input.touchUsed || MOBILE ? { act: 'ACT', sink: 'SINK', rise: 'RISE', glass: 'GLASS', dim: 'DIM' } : { act: 'E', sink: 'Q', rise: 'Q', glass: 'G', dim: 'C' };
 function hint() {
   const K = KEY(), p = wick.root.position, a = actTarget();
-  if (S.mode === 'title' || S.mode === 'won' || S.mode === 'won2') return '';
+  if (S.mode === 'title' || S.mode === 'won' || S.mode === 'won2' || S.mode === 'won3') return '';
+  if (S.ch3 === 1 && !U.on) {
+    if (a && (a.kind === 'talk' || a.kind === 'read')) return `Press ${K.act} to ${a.kind}.`;
+    if (a && a.kind === 'light') return a.L === FL ? `Press ${K.act} to light the Fen Light.` : `Press ${K.act} to light it.${a.L.peat ? ' Peat burns quickly.' : ''}`;
+    if (N6.state === 'chase' || N6.state === 'alert') return 'The Lantern Warden has seen you. His light follows you. Get out of it.';
+    if (p.x < 75.6) { if (!K1.on) return 'Light the peat lamp on the landing.';
+      if (canSink()) return `You're in the creels' shadow. Press ${K.sink} and cross before the peat burns out.`;
+      return S.col !== 'amber' ? `The creels' shadow is amber. Press ${K.glass} for amber glass.` : "The creels throw an amber shadow to the islet. Stand in it by the water."; }
+    if (p.x < 86) { if (!S.talked.corin) return 'Someone on the islet is holding up a small blue lamp.';
+      if (!K2.on) return 'Light the rose lamp on the islet.';
+      if (S.col !== 'rose') return `The drying rack's shadow is rose. Press ${K.glass} for rose glass.`;
+      if (canSink()) return wardenNear(86.6, .7) ? "Wait. The Lantern Warden's light would break this shadow. Go when he wades to the west end." : `Press ${K.sink} now, while the Lantern Warden is at the west end.`;
+      return "Stand in the drying rack's rose shadow at the islet's edge, and watch the Lantern Warden's light."; }
+    if (p.z < -6.4) return 'The Fen Light. Light it.';
+    if (!K3.on) return 'Light the peat lamp by the windpump.';
+    if (S.col !== 'amber') return `The windpump's shadow is amber. Press ${K.glass} for amber glass.`;
+    if (canSink()) return `Press ${K.sink}, follow the amber shadow out, and change to sea-blue where the channel lamp's shadow crosses it.`;
+    return "Stand in the windpump's amber shadow at the water's edge.";
+  }
   if (S.ch2 === 1 && !U.on) {
     if (!S.sea) return 'Someone on the wharf is watching the dark lighthouse.';
     if (p.z < -10) return a && a.kind === 'beacon' ? `Press ${K.act} to climb up and light the lighthouse.` : 'The lighthouse door is on the landing.';
@@ -414,6 +503,12 @@ function hint() {
   if (U.on) {
     if (S.oil < .3) return 'Your lantern is fading down here. Rise soon.';
     if (!S.seenUnder) return `Shadow is solid ground down here. Walk to where there's land above, then press ${K.rise}.`;
+    if (S.ch3 === 1) {
+      if ([K1, K3].some(L => L.on && L.burn > 0 && L.burn < 6)) return 'The peat is burning down. Hurry.';
+      if (p.x > 76 && p.x < 88.6 && wardenNear(p.x, p.z, WLAMP.R + 1.5)) return "The Lantern Warden's light is coming. Hurry across.";
+      if (p.x > 88 && p.z < -1.8) { const at = ['sea', 'amber', 'rose'].find(k => k !== S.col && G.holdsFor(p.x, p.z, k)); if (at) return `A ${at === 'sea' ? 'sea-blue' : at} shadow crosses yours here. Press ${K.glass} to change glass and follow it.`;
+        return S.col === 'amber' ? "Follow the amber shadow out. The channel lamp's sea-blue shadow crosses it." : S.col === 'sea' ? 'The sea-blue shadow runs on to the mound.' : 'Change glass where the shadows cross.'; }
+    }
     if (S.ch2 === 1 && p.x > 46 && p.z < -4.4 && p.z > -10.4) { const at = ['rose', 'sea', 'amber'].find(k => k !== S.col && G.holdsFor(p.x, p.z, k)); if (at) return `A ${at === 'sea' ? 'sea-blue' : at} shadow crosses yours here. Press ${K.glass} to change glass and follow it.`;
       return S.col === 'amber' ? 'Follow the amber shadow out. Look for where the rose shadow crosses it.' : S.col === 'rose' ? 'Follow the rose shadow toward the rock. The sea-blue one crosses it near the second post.' : 'The sea-blue shadow runs on to the rock.'; }
     if (S.rose && G.isOther(p.x, p.z)) return `Another glass's shadow crosses yours here. Press ${K.glass} to change glass and follow it.`;
@@ -485,7 +580,7 @@ function hint() {
 // —— Progress, saving and the nudge marker ——
 const SAVE = 'undershade.save.v1';
 const store = { get() { try { return JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch (e) { return null; } }, set(v) { try { v ? localStorage.setItem(SAVE, JSON.stringify(v)) : localStorage.removeItem(SAVE); } catch (e) { } } };
-function save() { store.set({ bonus: S.bonus || 0, errands: ERR.map(e => (e.got ? 1 : 0) + (e.done ? 2 : 0)), talked: S.talked, clapper: S.clapper, rose: S.rose, ups: S.ups, spent: S.spent, notes: S.notes, stage: S.stage, glass: GLASS.filter(g => g.got).map(g => g.i), oil: OIL.map((o, i) => o.got ? i : -1).filter(i => i >= 0), seen: S.seen, caught: S.caught, time: Math.round(S.time), ch2: S.ch2 === 1 ? 1 : 0, sea: !!S.sea }); }
+function save(extra) { store.set({ bonus: S.bonus || 0, errands: ERR.map(e => (e.got ? 1 : 0) + (e.done ? 2 : 0)), talked: S.talked, clapper: S.clapper, rose: S.rose, ups: S.ups, spent: S.spent, notes: S.notes, stage: S.stage, glass: GLASS.filter(g => g.got).map(g => g.i), oil: OIL.map((o, i) => o.got ? i : -1).filter(i => i >= 0), seen: S.seen, caught: S.caught, time: Math.round(S.time), ch2: S.ch2 === 1 ? 1 : 0, sea: !!S.sea, ch3: S.ch3 === 1 ? 1 : 0, ch3st: S.ch3st || 0, ...extra }); }
 function progress() { S.stuckT = 0; save(); }
 function applyStage(st) {
   if (st >= 1) { LA.on = true; S.east = true; wick.root.position.set(.4, 0, 5.5); }
@@ -502,6 +597,8 @@ const marker = (() => { const c = document.createElement('canvas'); c.width = c.
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, fog: false })); s.scale.set(.45, .45, 1); s.renderOrder = 50; s.visible = false; W.scene.add(s); return s; })();
 function nudgeTarget() {
   const p = wick.root.position, H2 = W.hooks[1];
+  if (S.ch3 === 1) { if (p.x < 75.6) return K1.on ? v3b.set(74.7, 0, 4.6) : K1.light.position; if (p.x < 86) { if (!S.talked.corin) return W.corinAt; if (!K2.on) return K2.light.position; return v3b.set(84.8, 0, .7); }
+    if (p.z < -6.4) return FL.light.position; if (!K3.on) return K3.light.position; return v3b.set(92.9, 0, -1.8); }
   if (S.ch2 === 1) { if (!S.sea) return W.nellAt; if (p.z < -10) return W.beacon.at; if (!PA.on) return PA.light.position; if (!PR.on) return PR.light.position; return v3b.set(51.3, 0, -4.6); }
   if (!LA.on) return LA.light.position;
   if (p.z > 2 && p.x < -1.3) return v3b.set(-2.2, 0, 5.5);
@@ -514,7 +611,7 @@ function nudgeTarget() {
   return BL.light.position;
 }
 const v3b = new THREE.Vector3();
-const ZONES = [['Lighthouse Rock', p => p.x > 45.5 && p.z < -10], ['The Harbour', p => p.x > 45.5], ["Ostrel's Garden", p => p.z > 2 && p.x > 14.3], ['Lampwick Quay', p => p.z > 2 && p.x < -1.3], ['The Old Bridge', p => p.z > 2], ['North Quay', p => p.z < -2 && p.x < CUT[0]], ['Bellmarket', p => p.x > 14.3 && p.x < 21.4], ['Bell Plaza', p => p.x >= 21.4 && p.x < 25.6], ['The Low Ward', p => p.x >= 31.6], ['The Bell Court', p => p.x >= 25.6], ['The Lamp Square', p => p.x > CUT[1]]];
+const ZONES = [['The Fen Light', p => p.x > 88 && p.z < -6.2], ['The East Bank', p => p.x > 88.4], ["The Keeper's Islet", p => p.x > 77.6], ['The Salt Marsh', p => p.x > 69.8], ['Lighthouse Rock', p => p.x > 45.5 && p.z < -10], ['The Harbour', p => p.x > 45.5], ["Ostrel's Garden", p => p.z > 2 && p.x > 14.3], ['Lampwick Quay', p => p.z > 2 && p.x < -1.3], ['The Old Bridge', p => p.z > 2], ['North Quay', p => p.z < -2 && p.x < CUT[0]], ['Bellmarket', p => p.x > 14.3 && p.x < 21.4], ['Bell Plaza', p => p.x >= 21.4 && p.x < 25.6], ['The Low Ward', p => p.x >= 31.6], ['The Bell Court', p => p.x >= 25.6], ['The Lamp Square', p => p.x > CUT[1]]];
 function banner(name) { ui.banner.textContent = name; ui.banner.classList.remove('on'); void ui.banner.offsetWidth; ui.banner.classList.add('on'); }
 const CAPS = [[.3, 'Undershade was a town of lamps.'], [3.2, 'Then the Bell cracked, and the Wardens said: dark, until it speaks.'], [6.6, 'Every night since, the Snuffers put the lamps out.'], [9.6, 'Wick carries the last lit lantern. Carry it to the bell tower, and the town will wake.']];
 const INTRO_END = 13.2;
@@ -540,7 +637,7 @@ const v3 = new THREE.Vector3(), up = new THREE.Vector3();
 function loop() {
   const rdt = Math.min(clock.getDelta(), 1 / 20);
   if (S.paused) { if (!S.pausedDrawn) { post.composer.render(0); S.pausedDrawn = true; } input.clear(); requestAnimationFrame(loop); return; }
-  const dt = rdt; S.t += dt; frame++; if (S.mode !== 'title' && S.mode !== 'won' && S.mode !== 'won2' && S.mode !== 'intro') S.time += dt;
+  const dt = rdt; S.t += dt; frame++; if (S.mode !== 'title' && S.mode !== 'won' && S.mode !== 'won2' && S.mode !== 'won3' && S.mode !== 'intro') S.time += dt;
   const t = S.t, p = wick.root.position;
   // input
   const act = input.take('act'), sink = input.take('sink'), glassKey = input.take('glass'), dimKey = input.take('dim'), jKey = input.take('journal');
@@ -570,11 +667,12 @@ function loop() {
     post.fin.uniforms.wipe.value = THREE.MathUtils.smoothstep(k, .1, 1);
     if (S.k >= 1) {
       if (S.mode === 'sinking') { setUnder(true); S.mode = 'emerge-under'; F.splash(p, true); }
-      else { setUnder(false); if (S.forced === 'oil') { p.copy(S.sinkFrom); S.oil = .35; toast('Your lantern guttered and the underside let you go.', 4); } else if (S.forced === 'gone') { if (!canRise()) p.copy(S.sinkFrom); toast('The lamp went out, and its shadow with it.', 4); } else if (p.z < -2 && !S.crossed) { S.crossed = true; toast('You crossed the canal.'); }
+      else { setUnder(false); if (S.forced === 'oil') { p.copy(S.sinkFrom); S.oil = .35; toast('Your lantern guttered and the underside let you go.', 4); } else if (S.forced === 'gone') { if (!canRise()) p.copy(S.sinkFrom); toast(S.goneWhy === 'warden' ? "The Lantern Warden's light broke the shadow, and you came up where you went down." : S.goneWhy === 'peat' ? 'The peat burned out, and its shadow went with it.' : 'The lamp went out, and its shadow with it.', 4); } else if (p.z < -2 && !S.crossed && !S.ch3) { S.crossed = true; toast('You crossed the canal.'); }
       if (!S.forced) { if (p.z > 2 && p.x > -1 && !S.east) { S.east = true; S.check.set(.4, 0, 5.5); S.stage = Math.max(S.stage, 1); }
         if (p.z < -2 && p.x < CUT[0]) { S.check.set(3.2, 0, -3.0); S.stage = Math.max(S.stage, 2); } if (p.x > CUT[1] && p.x < 13.8) { S.check.set(12, 0, -3.2); S.stage = Math.max(S.stage, 3); }
         if (p.x > 21.6 && p.x < 24.2) { S.check.copy(p); S.stage = Math.max(S.stage, 5); if (!S.metPlaza) { S.metPlaza = true; toast('Through the wall. Rose glass, rose shadow.', 3); } }
         if (p.x > 25.6 && p.x < 31.6) { S.check.copy(p); S.stage = Math.max(S.stage, 6); BOUNDS.x1 = LOW.x1; if (!BL.on) ui.goal.textContent = 'Light the Bell Lamp'; }
+        if (S.ch3 === 1) { if (p.x > 77.6 && p.x < 86) { S.check.copy(p); S.ch3st = Math.max(S.ch3st || 0, 1); if (!S.c3a) { S.c3a = true; toast('The islet. Someone here is holding up a small blue lamp.', 4); } } else if (p.x > 88) { S.check.copy(p); if (p.z > -2.4) S.ch3st = Math.max(S.ch3st || 0, 2); } }
         progress(); }
       F.splash(p, false); S.mode = 'emerge-top'; }
       S.k = 0;
@@ -592,12 +690,13 @@ function loop() {
   finaleTick(dt);
   if (S.dashCd > 0) S.dashCd -= dt;
   if (S.dash) { const D = S.dash; D.t = Math.min(1, D.t + dt / .16); const k = THREE.MathUtils.smootherstep(D.t, 0, 1); p.x = D.fx + (D.tx - D.fx) * k; p.z = D.fz + (D.tz - D.fz) * k; if (D.t >= 1) S.dash = null; }
-  if (S.mode === 'under') { S.underT += dt; if (S.underT > 4) S.seenUnder = true; S.oil -= dt / (S.ups.burn ? 32 : 16); if (S.oil <= 0) { S.oil = 0; startRise('oil'); } else if (!G.isShadow(p.x, p.z) && !S.dash) startRise('gone'); }
+  if (S.mode === 'under') { S.underT += dt; if (S.underT > 4) S.seenUnder = true; S.oil -= dt / (S.ups.burn ? 32 : 16); if (S.oil <= 0) { S.oil = 0; startRise('oil'); } else if (!G.isShadow(p.x, p.z) && !S.dash) { S.goneWhy = S.ch3 === 1 && wardenNear(p.x, p.z, WLAMP.R + .5) && G.litAt(p.x, p.z) > 0 ? 'warden' : S.ch3 === 1 && [K1, K3].some(L => L.burnedAt && S.t - L.burnedAt < 1.5) ? 'peat' : null; startRise('gone'); } }
   else if (S.mode === 'play') S.oil = Math.min(1, S.oil + dt * .25);
   // the lantern is light, life and visibility at once: it dims as it drains
-  const dimK = S.dim ? .28 : 1; mothTick(dt, t); rainTick(dt);
+  const dimK = S.dim ? .28 : 1; mothTick(dt, t); rainTick(dt); peatTick(dt);
   wick.lamp.intensity = dimK * 2.2 * (.3 + .7 * S.oil) * (1 + .08 * Math.sin(t * 17) + .05 * Math.sin(t * 29)); wick.lamp.distance = 2 + 2 * S.oil;
   wick.sprite.material.emissiveIntensity = dimK * (.8 + 1.8 * S.oil);
+  if (!S.metN6 && S.ch3 === 1 && S.mode === 'play' && p.x > 77.6) { S.metN6 = true; toast('Out on the drowned causeway, a warden wades with a pale lamp. Where its light falls, shadows break.', 6); }
   if (!S.metN5 && S.ch2 === 1 && S.mode === 'play' && p.x > 45 && p.x > 50) { S.metN5 = true; toast('A Snuffer walks the wharf and puts out the boathouse lamp. Keep out of his light.', 5); }
   if (!S.metS && S.mode === 'play' && p.z > 2 && p.x > -1 && p.x < 45) { S.metS = true; toast('Another Snuffer walks this bank. He puts out any lamp he passes, so hang yours while his back is turned.', 6); }
   if (!S.metN3 && S.mode === 'play' && p.x > 14.6 && p.x < 21.2 && p.z < -2) { S.metN3 = true; toast('A Snuffer walks the market too, and he puts out the rose lamp. Light it while his back is turned.', 6); }
@@ -613,8 +712,8 @@ function loop() {
     P.L.setH(P.from + (P.to - P.from) * k); P.L.group.updateMatrixWorld(true); P.L.light.position.copy(P.L.flamePos());
     if (P.t >= 1) { P.L.lowered = P.low; P.L.sync(); S.pulley = null; } }
   // the Snuffer
-  if (S.mode !== 'title' && S.mode !== 'intro') for (const n of NS) if ((n !== N3 || S.gate) && (n !== N5 || S.ch2 === 1)) n.update({ dt, wick: p, seen: () => wickSeen(n), snuff: snuffLamp, catchWick: () => catchWick(n), spotted: () => { sfx.play('spotted'); buzz([30, 30, 30]); S.seen++; }, darkRange: darkRange(), susRate: S.gentle ? .45 : 1 });
-  NS.forEach(n => { if (n.sus > .25 && !(n._sus > .25) && S.mode === 'play') sfx.play('sus'); n._sus = n.sus; });
+  if (S.mode !== 'title' && S.mode !== 'intro') for (const n of NS) if ((n !== N3 || S.gate) && (n !== N5 || S.ch2 === 1) && (n !== N6 || (S.ch3 === 1 && !N6.halt))) n.update({ dt, wick: p, seen: () => wickSeen(n), snuff: snuffLamp, catchWick: () => catchWick(n), spotted: () => { sfx.play('spotted'); buzz([30, 30, 30]); S.seen++; }, darkRange: darkRange(), susRate: S.gentle ? .45 : 1 });
+  NS.forEach(n => { if (n.sus > .25 && !(n._sus > .25) && S.mode === 'play') sfx.play('sus'); n._sus = n.sus; }); wardenTick(dt);
   if (S.inv > 0) S.inv -= dt;
   wick.sprite.visible = !(S.inv > 0 && S.mode === 'play') || Math.floor(t * 14) % 2 === 0;
   wick.fig.R.clap.visible = !!S.clapper;
@@ -642,8 +741,20 @@ function loop() {
   if (S.mode === 'won2') {   // chapter two's ending: the lighthouse turns, the ship comes in
     S.w2 += dt;
     { const c = LHCAPS.filter(([at]) => S.w2 > at).pop(); const txt = c && S.w2 < 11.6 ? c[1] : ''; if (ui.cap.textContent !== txt) { ui.cap.textContent = txt; ui.cap.classList.toggle('on', !!txt); } }
-    if (act || sink) S.w2 = Math.max(S.w2, 12);
-    if (S.w2 > 12 && !ui.end.classList.contains('on')) { endCard(2); ui.end.classList.add('on'); document.body.classList.add('end-on'); document.body.classList.remove('cine'); ui.cap.classList.remove('on'); store.set(null); }
+    if ((act || sink) && S.w2 > 1) S.w2 = Math.max(S.w2, 12);   // not the press that lit it
+    if (S.w2 > 12 && !ui.end.classList.contains('on')) { endCard(2); ui.end.classList.add('on'); document.body.classList.add('end-on'); document.body.classList.remove('cine'); ui.cap.classList.remove('on'); save({ next: 3 }); }   // Continue opens chapter three
+  }
+  if (S.mode === 'won3') {   // chapter three's ending: the Fen Light, the warden lowers his lamp, Nell rows in for her father
+    S.w3 += dt;
+    { const c = MCAPS.filter(([at]) => S.w3 > at).pop(); const txt = c && S.w3 < 13.6 ? c[1] : ''; if (ui.cap.textContent !== txt) { ui.cap.textContent = txt; ui.cap.classList.toggle('on', !!txt); } }
+    if (S.w3 > 3.4 && WL.on) { WL.fade = Math.max(0, 1 - (S.w3 - 3.4) / 2.2); if (WL.fade <= 0) { WL.on = false; WL.sync(); N6.cone.visible = false; } }
+    const nell = FOLK.find(f => f.who === 'nell'), bk = THREE.MathUtils.smootherstep(S.w3, 6.6, 12.6), seg = Math.min(BOATPATH.length - 2, Math.floor(bk * (BOATPATH.length - 1))), sk = bk * (BOATPATH.length - 1) - seg;
+    W.boat.visible = S.w3 > 6.4; W.boat.position.lerpVectors(BOATPATH[seg], BOATPATH[seg + 1], sk); W.boat.position.y = WATER_Y - .08 + Math.sin(t * 1.3) * .03;
+    { const d = BOATPATH[seg + 1].clone().sub(BOATPATH[seg]); W.boat.rotation.y = -Math.atan2(d.z, d.x); }
+    if (W.boat.visible) { nell.m.position.set(W.boat.position.x - .1, W.boat.position.y + .2, W.boat.position.z); nell.pos.copy(nell.m.position).setY(0); W.boat.updateMatrixWorld(true); NB.group.position.copy(W.boat.localToWorld(v3w.set(1.05, -.55, 0))); if (!NB.on) { NB.on = true; NB.boost = 2; } if ((frame & 3) === 0) NB.sync(); else { NB.group.updateMatrixWorld(true); NB.light.position.copy(NB.flamePos()); } }
+    if ((act || sink) && S.w3 > 1) S.w3 = Math.max(S.w3, 14);
+    if (S.w3 >= 14 && bk < 1) { W.boat.position.copy(BOATPATH[3]); W.boat.rotation.y = 0; nell.m.position.set(BOATPATH[3].x - .1, WATER_Y + .12, BOATPATH[3].z); nell.pos.copy(nell.m.position).setY(0); W.boat.visible = true; WL.on = false; WL.sync(); }
+    if (S.w3 > 14 && !ui.end.classList.contains('on')) { endCard(3); ui.end.classList.add('on'); document.body.classList.add('end-on'); document.body.classList.remove('cine'); ui.cap.classList.remove('on'); store.set(null); }
   }
   if (S.mode === 'won') {
     S.wt += dt;
@@ -652,7 +763,7 @@ function loop() {
     W.bell.piv.rotation.z = Math.sin(S.wt * 2.6) * .45 * Math.min(1, S.wt) * Math.max(0, 1 - S.wt / 15); W.bell.mat.emissiveIntensity = Math.min(1.2, S.wt * .6); W.bell.face.material.emissiveIntensity = .35 + Math.min(1, S.wt / 2);
     if (S.wt > .6 + S.bellN * 2.4 && S.bellN < 6) { S.bellN++; sfx.play('bell'); S.shake = .12; }
     { const c = ENDCAPS.filter(([at]) => S.wt > at).pop(); const txt = c && S.wt < 14.6 ? c[1] : ''; if (ui.cap.textContent !== txt) { ui.cap.textContent = txt; ui.cap.classList.toggle('on', !!txt); } }
-    if (act || sink) S.wt = Math.max(S.wt, 15);
+    if ((act || sink) && S.wt > 1) S.wt = Math.max(S.wt, 15);   // not the press that rang it
     LAMPS.forEach(L => { if (!L.on && L !== LB && inTown(L) && S.wt > 1.5 + flat(L.group.position, BL.group.position) * .12) { L.on = true; L.boost = 2.2; L.sync(); F.burst(L.light.position); } });
     NS.forEach(n => { n.root.rotation.y = 0; });
     W.winLights.forEach(l => l.intensity = 2.2 + Math.min(1, S.wt / 3) * 3);
@@ -663,7 +774,7 @@ function loop() {
       $('medals').innerHTML = M.map(([n, d, ok]) => `<span class="medal${ok ? ' got' : ''}"><b>${ok ? '★' : '☆'} ${n}</b>${d}</span>`).join('');
       try { const best = JSON.parse(localStorage.getItem('undershade.best') || '{}'); const got = M.filter(m => m[2]).length;
         localStorage.setItem('undershade.best', JSON.stringify({ time: Math.min(best.time ?? 1e9, Math.round(S.time)), medals: Math.max(best.medals ?? 0, got) })); } catch (e) { }
-      store.set(null); }
+      save({ next: 2 }); }   // Continue opens chapter two
   }
 
   // camera: high and close, like looking down at a model on a table
@@ -674,10 +785,11 @@ function loop() {
   else if (S.mode === 'intro') { }
   else if (S.mode === 'won') camExtra = THREE.MathUtils.lerp(camExtra, S.wt > 4 ? 1.75 : 1.15, dt * .35);
   else if (S.mode === 'won2') camExtra = THREE.MathUtils.lerp(camExtra, S.w2 > 3 ? 1.7 : 1.1, dt * .35);
+  else if (S.mode === 'won3') camExtra = THREE.MathUtils.lerp(camExtra, S.w3 > 3 ? 1.3 : 1.1, dt * .35);
   else camExtra = THREE.MathUtils.lerp(camExtra, 1, 1 - Math.exp(-dt * 1.3));
   if (S.mode === 'intro') camExtra = 1.7 - .7 * THREE.MathUtils.smootherstep(S.introT, 8.6, 12.6);
   const ik = S.mode === 'intro' ? THREE.MathUtils.smootherstep(S.introT, 8.6, 12.6) : 1, ipan = THREE.MathUtils.smootherstep(S.introT, .5, 9);
-  const goal = S.mode === 'intro' ? v3.set(THREE.MathUtils.lerp(THREE.MathUtils.lerp(24, 4, ipan), THREE.MathUtils.clamp(p.x, -8.5, 9.8), ik), .9, THREE.MathUtils.lerp(-5.2, p.z - .6, ik)) : S.mode === 'title' ? v3.set(Math.sin(t * .08) * 4, .8, -3.5) : S.mode === 'won2' ? v3.set(THREE.MathUtils.lerp(Math.min(p.x, 57), 54.5, THREE.MathUtils.smootherstep(S.w2, 1, 9)), THREE.MathUtils.lerp(.9, 3.4, THREE.MathUtils.smootherstep(S.w2, 1, 9)), THREE.MathUtils.lerp(p.z - .6, -9.6, THREE.MathUtils.smootherstep(S.w2, 1, 9))) : S.ch2 ? v3.set(THREE.MathUtils.clamp(p.x, 49.6, 58.4), .9 + p.y * .7, THREE.MathUtils.clamp(p.z - .6, -12.6, 5.2)) : S.mode === 'won' ? v3.set(THREE.MathUtils.lerp(26.8, 12, THREE.MathUtils.smootherstep(S.wt, 4, 14)), THREE.MathUtils.lerp(5.2, 1.2, THREE.MathUtils.smootherstep(S.wt, 4, 14)), -4.6) : v3.set(THREE.MathUtils.clamp(p.x, -8.5, S.gate ? (S.stage >= 6 ? 38.6 : 25.4) : 9.8), .9 + p.y * .7, THREE.MathUtils.clamp(p.z - .6, -4, 6));
+  const goal = S.mode === 'intro' ? v3.set(THREE.MathUtils.lerp(THREE.MathUtils.lerp(24, 4, ipan), THREE.MathUtils.clamp(p.x, -8.5, 9.8), ik), .9, THREE.MathUtils.lerp(-5.2, p.z - .6, ik)) : S.mode === 'title' ? v3.set(Math.sin(t * .08) * 4, .8, -3.5) : S.mode === 'won2' ? v3.set(THREE.MathUtils.lerp(Math.min(p.x, 57), 54.5, THREE.MathUtils.smootherstep(S.w2, 1, 9)), THREE.MathUtils.lerp(.9, 3.4, THREE.MathUtils.smootherstep(S.w2, 1, 9)), THREE.MathUtils.lerp(p.z - .6, -9.6, THREE.MathUtils.smootherstep(S.w2, 1, 9))) : S.mode === 'won3' ? v3.set(THREE.MathUtils.lerp(Math.min(p.x, 94), 82.8, THREE.MathUtils.smootherstep(S.w3, 1.2, 9)), .9, THREE.MathUtils.lerp(p.z - .6, -1.6, THREE.MathUtils.smootherstep(S.w3, 1.2, 9))) : S.ch3 ? v3.set(THREE.MathUtils.clamp(p.x, 74.2, 94.4), .9 + p.y * .7, THREE.MathUtils.clamp(p.z - .6, -10.2, 5.2)) : S.ch2 ? v3.set(THREE.MathUtils.clamp(p.x, 49.6, 58.4), .9 + p.y * .7, THREE.MathUtils.clamp(p.z - .6, -12.6, 5.2)) : S.mode === 'won' ? v3.set(THREE.MathUtils.lerp(26.8, 12, THREE.MathUtils.smootherstep(S.wt, 4, 14)), THREE.MathUtils.lerp(5.2, 1.2, THREE.MathUtils.smootherstep(S.wt, 4, 14)), -4.6) : v3.set(THREE.MathUtils.clamp(p.x, -8.5, S.gate ? (S.stage >= 6 ? 38.6 : 25.4) : 9.8), .9 + p.y * .7, THREE.MathUtils.clamp(p.z - .6, -4, 6));
   camT.lerp(goal, S.snap ? 1 : 1 - Math.exp(-dt * (S.mode === 'title' ? .6 : 3))); if (S.snap) { S.snap--; camExtra = S.mode === 'won' ? camExtra : 1; }
   const pitch = .86, d = camDist * camExtra;
   camera.position.set(camT.x, camT.y + Math.sin(pitch) * d, camT.z + Math.cos(pitch) * d); camera.lookAt(camT);
@@ -692,7 +804,7 @@ function loop() {
     v3.copy(p).add(up.set(0, .9, 0)).project(camera);
     D.tiltC = THREE.MathUtils.clamp(v3.y * .5 + .5, .2, .8); D.tiltAmt = MOBILE ? 13 : 16; D.tiltW = a < 1 ? .07 : .1; D.tiltF = .32; D.maxCoc = MOBILE ? 14 : 20;
     D.focus = camera.position.distanceTo(p); D.aper = 2.2;
-    if (S.mode === 'won') { D.focus = camera.position.distanceTo(camT); D.tiltC = .55; D.tiltW = .2; }
+    if (S.mode === 'won' || S.mode === 'won3') { D.focus = camera.position.distanceTo(camT); D.tiltC = .55; D.tiltW = .2; }
     if (window.__cam) D.focus = camera.position.distanceTo(v3.set(window.__cam[3], window.__cam[4], window.__cam[5]));
   }
   post.bloom.strength = .55; post.bloom.radius = .65; post.bloom.threshold = .82;
@@ -702,7 +814,7 @@ function loop() {
   // lit lamps redraw their shadow maps every frame (every other frame on phones); unlit ones never
   // lamp shadow maps are redrawn only when something near the lamp can move (Wick, the Snuffer, a carried or moving lamp);
   // phones alternate lamps between frames
-  W.focus = S.mode === 'intro' || S.mode === 'won' || S.mode === 'won2' ? camT : p; W.movers = MOVERS;   // the scenes light the lamps the camera is looking at W.frame = frame;
+  W.focus = S.mode === 'intro' || S.mode === 'won' || S.mode === 'won2' || S.mode === 'won3' ? camT : p; W.movers = MOVERS;   // the scenes light the lamps the camera is looking at W.frame = frame;
   { const B = W.barge, bx = B.hold ?? 17.25 + 1.75 * Math.sin(t * Math.PI * 2 / 26); B.set(bx, t); B.L.group.updateMatrixWorld(true); B.L.light.position.copy(B.L.flamePos());
     B.gridT -= dt; if (B.gridT <= 0) { B.gridT = MOBILE ? .25 : .18; G.setLamp(B.L.gl, B.L.on, B.L.flamePos()); } }
   if (S.gate && S.gateT < 9) { S.gateT += dt; W.openGate(THREE.MathUtils.smootherstep(S.gateT, 0, 2.2)); }
@@ -710,7 +822,7 @@ function loop() {
   FOLK.forEach(f => { const dx = p.x - f.pos.x, dz = p.z - f.pos.z, d = Math.hypot(dx, dz); let look = 0; if (d < 4) { let a = Math.atan2(dx, dz) - f.fig.R.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); look = Math.max(-1, Math.min(1, a)); } f.fig.idle(dt, look); });
 
   W.update(t, camera); U.update(t); sfx.tick();
-  if ((frame & 31) === 0) { const ls = LAMPS.filter(L => !L.barge && (S.ch2 ? !inTown(L) : inTown(L))), lit = ls.filter(L => L.on).length; sfx.setLevel(S.mode === 'won' ? 1 : S.mode === 'title' ? .3 : Math.min(1, lit / Math.max(1, ls.length - 2) * 1.05)); }   // the score grows with the lamps
+  if ((frame & 31) === 0) { const ls = chapLamps(), lit = ls.filter(L => L.on).length; sfx.setLevel(S.mode === 'won' || S.mode === 'won3' ? 1 : S.mode === 'title' ? .3 : Math.min(1, lit / Math.max(1, ls.length - 2) * 1.05)); }   // the score grows with the lamps
   if ((frame & 3) === 0) sfx.lamps(LAMPS.filter(L => L.on && !L.carried).map(L => ({ x: L.light.position.x, z: L.light.position.z, k: L.fl || 1 })), p);
   NS.forEach(n => { const q = n.root.position, lp = n._lp || (n._lp = q.clone()); n._acc = (n._acc || 0) + flat(q, lp); lp.copy(q); if (n._acc > .62) { n._acc = 0; if (S.mode !== 'title' && S.mode !== 'intro') sfx.foot(flat(q, p), q.x - p.x, true); } });
   post.composer.render(dt);
@@ -740,20 +852,24 @@ function begin(cont) {
   if (S.mode !== 'title') return; sfx.start(); ui.title.classList.remove('on'); document.body.classList.remove('title-on');
   const sv = store.get(); reset();
   if (cont && sv) { S.bonus = sv.bonus || 0; S.talked = sv.talked || {}; (sv.errands || []).forEach((v, i) => { ERR[i].got = !!(v & 1); ERR[i].done = !!(v & 2); ERR[i].g.visible = !ERR[i].got; }); applyStage(sv.stage); (sv.glass || []).forEach(i => { GLASS[i].got = true; }); S.glass = (sv.glass || []).length; (sv.oil || []).forEach(i => OIL[i].got = true); S.seen = sv.seen || 0; S.caught = sv.caught || 0; S.time = sv.time || 0; S.rose = !!sv.rose; S.clapper = !!sv.clapper; W.clapper.g.visible = !S.clapper; S.ups = sv.ups || {}; S.spent = sv.spent || 0; S.notes = sv.notes || {}; if (S.rose) { document.body.classList.add('hasrose'); $('gkey').hidden = false; } S.zones = { 'Lampwick Quay': 1 }; banner(ZONES.find(([, f]) => f(wick.root.position))[0]); }
-  if (cont && sv && sv.ch2) { S.sea = !!sv.sea; startCh2(true); }
+  if (cont && sv) { S.sea = !!sv.sea || sv.next === 3; S.ch3st = sv.ch3st || 0; }
+  if (cont && sv && sv.ch3) startCh3(true);
+  else if (cont && sv && sv.next === 3) startCh3(false);
+  else if (cont && sv && sv.ch2) { S.sea = !!sv.sea; startCh2(true); }
+  else if (cont && sv && sv.next === 2) startCh2(false);
   else if (!(cont && sv)) { store.set(null); S.mode = 'intro'; S.introT = 0; introStart(); document.body.classList.add('cine'); S.zones = { 'Lampwick Quay': 1 }; setTimeout(() => S.mode === 'play' || banner('Lampwick Quay'), INTRO_END * 1000 + 200); }
   input.clear();
 }
 $('storyok').addEventListener('click', () => closeCard()); $('shopok').addEventListener('click', () => closeCard());
 addEventListener('keydown', e => { if (!cardOpen) return; const k = e.key.toLowerCase(); if (k === 'escape' || ((k === 'e' || k === 'enter' || k === ' ') && cardOpen === ui.story)) { e.preventDefault(); e.stopImmediatePropagation(); closeCard(); } }, true);
-addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (S.mode === 'title' && ['enter', ' ', 'e'].includes(k)) begin(!!store.get()); if ((k === 'escape' || k === 'p') && !['title', 'won'].includes(S.mode) && !cardOpen) setPause(!S.paused); });
+addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (S.mode === 'title' && ['enter', ' ', 'e'].includes(k)) begin(!!store.get()); if ((k === 'escape' || k === 'p') && !['title', 'won', 'won2', 'won3'].includes(S.mode) && !cardOpen) setPause(!S.paused); });
 $('begin').addEventListener('click', e => { e.currentTarget.blur(); begin(false); });
 ui.cont.addEventListener('click', e => { e.currentTarget.blur(); begin(true); });
 { const sv = store.get(); if (sv && sv.stage > 0) { ui.cont.hidden = false; $('begin').textContent = 'New game'; } }
 try { const b = JSON.parse(localStorage.getItem('undershade.best') || 'null'); if (b) $('best').textContent = `Best: ${Math.floor(b.time / 60)}:${String(b.time % 60).padStart(2, '0')} to the bell · ${b.medals} of 4 medals`; } catch (e) { }
 $('c').addEventListener('pointerdown', () => { if (S.mode === 'intro') S.skip = true; });
 function setPause(on) { S.paused = on; S.pausedDrawn = false; ui.pause.classList.toggle('on', on); document.body.classList.toggle('paused', on); if (on) $('resume').focus(); clock.getDelta(); }
-$('pausebtn').addEventListener('click', e => { e.currentTarget.blur(); if (!['title', 'won', 'won2'].includes(S.mode)) setPause(true); });
+$('pausebtn').addEventListener('click', e => { e.currentTarget.blur(); if (!['title', 'won', 'won2', 'won3'].includes(S.mode)) setPause(true); });
 $('resume').addEventListener('click', () => setPause(false));
 $('retry').addEventListener('click', () => { setPause(false); S.final = null; S.kindle = null; N4.root.visible = false; if (U.on) setUnder(false); S.mode = 'play'; wick.setSink(0); post.fin.uniforms.wipe.value = 0; dropLamp(); wick.root.position.copy(S.check); S.snap = 3; NS.forEach(n => n.reset()); });
 $('restart').addEventListener('click', () => { setPause(false); store.set(null); reset(); S.zones = { 'Lampwick Quay': 1 }; banner('Lampwick Quay'); });
@@ -764,18 +880,18 @@ $('buzz').addEventListener('click', e => { buzzOn = !buzzOn; e.currentTarget.tex
 $('buzz').textContent = 'Vibration: ' + (buzzOn ? 'on' : 'off'); if (!navigator.vibrate) $('buzz').hidden = true;
 $('install').addEventListener('click', async e => { const ev = window.__install; if (!ev) return; ev.prompt(); try { await ev.userChoice; } catch (er) { } window.__install = null; e.currentTarget.hidden = true; });
 // —— Wick's journal (version two): notes, townsfolk, errands, shade-glass and lamps, in one book ——
-const FOLKINFO = { hobb: ['Hobb', 'The old lamplighter of Lamp Square.'], mags: ['Mags', 'The glazier. Grinds shade-glass into lantern upgrades.'], bram: ['Bram', 'The barge hand on the market quay.'], pip: ['Harmon', "Hobb's lantern apprentice, on Lampwick Quay."], nell: ['Nell', "The lighthouse keeper's daughter, on the harbour wharf."], ...(window.__folkMore || {}) };
+const FOLKINFO = { corin: ['Corin', "The lighthouse keeper, Nell's father, stranded in the marsh."], hobb: ['Hobb', 'The old lamplighter of Lamp Square.'], mags: ['Mags', 'The glazier. Grinds shade-glass into lantern upgrades.'], bram: ['Bram', 'The barge hand on the market quay.'], pip: ['Harmon', "Hobb's lantern apprentice, on Lampwick Quay."], nell: ['Nell', "The lighthouse keeper's daughter, on the harbour wharf."], ...(window.__folkMore || {}) };
 let jTab = 'notes';
 function journal(tab) { if (tab) jTab = tab; const T = [['notes', 'Notes'], ['folk', 'Townsfolk'], ['errands', 'Errands'], ['glass', 'Glass and lamps']];
   $('jtabs').innerHTML = T.map(([k, n]) => `<button data-t="${k}" class="${k === jTab ? 'on' : ''}">${n}</button>`).join('');
   const row = (on, title, sub, btn) => `<div class="je${on ? '' : ' no'}"><span>${title}<small>${sub}</small></span>${btn || ''}</div>`;
   let h = '';
-  if (jTab === 'notes') h = W.notes.filter(n => S.ch2 || n.pos.x < 45).map(n => S.notes[n.id] ? row(true, NOTE[n.id][0], 'Found', `<button data-n="${n.id}">Read</button>`) : row(false, 'A note not found yet', '')).join('');
-  if (jTab === 'folk') h = FOLK.filter(f => f.who !== 'nell' || S.ch2).map(f => { const I = FOLKINFO[f.who] || [f.who, '']; return S.talked[f.who] ? row(true, I[0], I[1]) : row(false, 'Someone you haven\'t met', ''); }).join('');
+  if (jTab === 'notes') h = W.notes.filter(n => n.pos.x < (S.ch3 ? 999 : S.ch2 || S.sea ? 66 : 45)).map(n => S.notes[n.id] ? row(true, NOTE[n.id][0], 'Found', `<button data-n="${n.id}">Read</button>`) : row(false, 'A note not found yet', '')).join('');
+  if (jTab === 'folk') h = FOLK.filter(f => (f.who !== 'nell' || S.ch2 || S.ch3 || S.sea) && (f.who !== 'corin' || S.ch3)).map(f => { const I = FOLKINFO[f.who] || [f.who, '']; return S.talked[f.who] ? row(true, I[0], I[1]) : row(false, 'Someone you haven\'t met', ''); }).join('');
   if (jTab === 'errands') h = ERR.map(e => { const nm = { pip: ["Harmon's tinderbox", 'Find it past the locked wall, and take it to Hobb.'], bram: ["Bram's whistle", "Find it in Ostrel's garden, and take it back to Bram."] }[e.who] || [e.who, ''];
     return S.talked[e.who] ? row(e.done, nm[0], e.done ? 'Done' : e.got ? 'Found. Take it back.' : nm[1]) : row(false, 'An errand you haven\'t been asked yet', ''); }).join('');
-  if (jTab === 'glass') { const mine = LAMPS.filter(L => !L.barge && (S.ch2 ? !inTown(L) && L !== PS : inTown(L))), lit = mine.filter(L => L.on).length, all = mine.length;
-    h = row(true, `Shade-glass: ${S.glass} of ${GLASS.length} found`, `${S.bonus || 0} more from errands · ${S.glass + (S.bonus || 0) - S.spent} unspent`) + row(true, `Lamps lit${S.ch2 ? ' in the harbour' : ''}: ${lit} of ${all}`, S.ch2 === 2 ? 'And the lighthouse.' : '') +
+  if (jTab === 'glass') { const mine = chapLamps(), lit = mine.filter(L => L.on).length, all = mine.length;
+    h = row(true, `Shade-glass: ${S.glass} of ${GLASS.length} found`, `${S.bonus || 0} more from errands · ${S.glass + (S.bonus || 0) - S.spent} unspent`) + row(true, `Lamps lit${S.ch3 ? ' in the marsh' : S.ch2 ? ' in the harbour' : ''}: ${lit} of ${all}`, S.ch3 ? (S.ch3 === 2 ? 'The Fen Light is lit.' : 'Peat lamps burn out. Your lantern can light them again.') : S.ch2 === 2 ? 'And the lighthouse.' : '') +
       row(true, 'Lantern glass', ['Amber', S.rose ? 'Rose' : null, S.sea ? 'Sea-blue' : null].filter(Boolean).join(', ')) + row(true, 'Upgrades', Object.keys(S.ups).map(k => ({ burn: 'Longer burn', dash: 'Shadow dash', hood: 'Hooded flame', keen: 'Keen eye' })[k] || k).join(', ') || 'None yet'); }
   $('jbody').innerHTML = h; if (!cardOpen) openCard($('journal')); sfx.play('page');
 }
@@ -786,6 +902,8 @@ $('jbtn').addEventListener('click', e => { e.currentTarget.blur(); if (S.mode ==
 $('jmenu').addEventListener('click', () => { setPause(false); journal(); });
 $('ch2btn').addEventListener('click', e => { e.currentTarget.blur(); if (S.mode === 'won') startCh2(false); });
 $('ch2menu').addEventListener('click', () => { setPause(false); if (S.free && !S.ch2) startCh2(false); });
+$('ch3btn').addEventListener('click', e => { e.currentTarget.blur(); if (S.mode === 'won2') startCh3(false); });
+$('ch3menu').addEventListener('click', () => { setPause(false); if (S.free && S.ch2 === 2) startCh3(false); });
 $('mapbtn').addEventListener('click', () => { setPause(false); drawMap(); openCard($('mapcard')); });
 $('mapok').addEventListener('click', () => closeCard());
 // —— The town map: drawn from the same grid the game walks on ——
@@ -814,14 +932,14 @@ function drawMap() {
 }
 $('sound').addEventListener('click', e => { const m = sfx.toggle(); e.currentTarget.textContent = 'Sound: ' + (m ? 'off' : 'on'); $('mute').classList.toggle('off', m); });
 // after the ending: the town stays lit, the Snuffers are lamplighters again, and Wick can walk anywhere to find what was missed
-$('roam').addEventListener('click', e => { e.currentTarget.blur(); if (S.mode === 'won2') { roam2(); return; } if (S.mode !== 'won') return; S.free = true; S.mode = 'play'; $('ch2menu').hidden = false; ui.end.classList.remove('on'); document.body.classList.remove('end-on');
+$('roam').addEventListener('click', e => { e.currentTarget.blur(); if (S.mode === 'won3') { roam3(); return; } if (S.mode === 'won2') { roam2(); return; } if (S.mode !== 'won') return; S.free = true; S.mode = 'play'; $('ch2menu').hidden = false; ui.end.classList.remove('on'); document.body.classList.remove('end-on');
   NS.forEach(n => { n.snuffs = []; n.state = 'patrol'; n.sus = 0; }); const left = GLASS.filter(g => !g.got).length;
   ui.goal.textContent = left ? `The town is lit. ${left} shade-glass still hidden.` : 'The town is lit.'; S.snap = 0; input.clear(); });
-$('again').addEventListener('click', e => { e.currentTarget.blur(); if (S.mode !== 'won' && S.mode !== 'won2') return; reset(); input.clear(); });
+$('again').addEventListener('click', e => { e.currentTarget.blur(); if (S.mode !== 'won' && S.mode !== 'won2' && S.mode !== 'won3') return; reset(); input.clear(); });
 $('mute').addEventListener('click', e => { const m = sfx.toggle(); e.currentTarget.classList.toggle('off', m); $('sound').textContent = 'Sound: ' + (m ? 'off' : 'on'); e.currentTarget.blur(); });
 ui.load.remove(); ui.title.classList.add('on');
 requestAnimationFrame(loop);
 
 // test hooks (used to check the build)
-window.__U = { begin, startCh2, lightBeacon, N5, HLS, journal, SWARMS, RAIN, setDim, mothTick, rainTick, win, ERR, hdStats, S, W, N3, FOLK, drawMap, talk, shop, swapGlass, setGlass, closeCard, openGate, dash, BOUNDS,  wick, N, N2, LC, GLASS, OIL, F, applyStage, store, G, U, input, setUnder, doAct, startSink, startRise, reset, camera, renderer, post, go(x, z) { S.auto = { x, z }; }, press(n) { input.pressed.add(n); }, place(x, z) { wick.root.position.set(x, 0, z); S.snap = 3; }, hint, canSink, canRise };
+window.__U = { startCh3, fenLight, N6, MLS, WL, K1, K2, K3, FL, peatTick, wardenNear, chapLamps, begin, startCh2, lightBeacon, N5, HLS, journal, SWARMS, RAIN, setDim, mothTick, rainTick, win, ERR, hdStats, S, W, N3, FOLK, drawMap, talk, shop, swapGlass, setGlass, closeCard, openGate, dash, BOUNDS,  wick, N, N2, LC, GLASS, OIL, F, applyStage, store, G, U, input, setUnder, doAct, startSink, startRise, reset, camera, renderer, post, go(x, z) { S.auto = { x, z }; }, press(n) { input.pressed.add(n); }, place(x, z) { wick.root.position.set(x, 0, z); S.snap = 3; }, hint, canSink, canRise };
 if (QS.has('play')) { ui.title.classList.remove('on'); document.body.classList.remove('title-on'); S.mode = 'play'; }

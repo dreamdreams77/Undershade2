@@ -19,7 +19,7 @@ function glyph(ch, col) { const c = document.createElement('canvas'); c.width = 
 
 export function makeSnuffer(tex, em, scene, opt) {
   // version two: a tall figurine in a ragged cloak and a pale mask, carrying the snuffer pole
-  const F = snufferFigure(!!opt.head); underSwap(F); const sprite = F.squash;
+  const F = snufferFigure(!!opt.head, { lantern: !!opt.lantern }); underSwap(F); const sprite = F.squash;
   const root = F.root; scene.add(root);
   // the "!" when he spots you
   const bang = new THREE.Sprite(new THREE.SpriteMaterial({ map: glyph('!', '#ff5a4a'), depthTest: false, fog: false, transparent: true }));
@@ -39,7 +39,7 @@ export function makeSnuffer(tex, em, scene, opt) {
         float pulse = .85 + .15 * sin(r * 3. - t * 3.); gl_FragColor = vec4(col, a * k * edge * pulse * .9); }` }));
   cone.position.y = .04; cone.renderOrder = 4; scene.add(cone);
   const N = { root, sprite, cone, bang, qm, sus: 0, state: 'patrol', leg: 1, wait: 0, t: 0, fx: 1, fz: 0, flip: false, frame: -1, timer: 0, lastSeen: new THREE.Vector3(), speed: 1.2 };
-  N.route = opt.route.map(([x, z]) => new THREE.Vector3(x, 0, z)); N.snuffs = opt.snuffs; N.waits = opt.waits || [2.6, .8];
+  N.route = opt.route.map(([x, z]) => new THREE.Vector3(x, opt.y ?? 0, z)); N.snuffs = opt.snuffs; N.waits = opt.waits || [2.6, .8];
   root.position.copy(N.route[0]);
   N.setFrame = () => { }; N.fig = F;
   N.setUnder = on => { F.setUnder(on); cone.visible = !on; };
