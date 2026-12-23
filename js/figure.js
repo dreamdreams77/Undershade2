@@ -203,7 +203,7 @@ export function snufferFigure(head = false) {
 
 // ———————————— townsfolk ————————————
 export function folkFigure(who) {
-  seed = { mags: 31, hobb: 37, bram: 41, pip: 43 }[who]; const F = newFig({ scale: { mags: 1.3, hobb: 1.38, bram: 1.42, pip: 1.12 }[who], self: .1 }), R = { ph: 0, amt: 0, t: Math.random() * 9, yaw: 0 };
+  seed = { mags: 31, hobb: 37, bram: 41, pip: 43, nell: 47 }[who]; const F = newFig({ scale: { mags: 1.3, hobb: 1.38, bram: 1.42, pip: 1.12, nell: 1.22 }[who], self: .1 }), R = { ph: 0, amt: 0, t: Math.random() * 9, yaw: 0 };
   R.hip = new THREE.Group(); F.body.add(R.hip);
   const SKIN = '#e2aa86', BOOT = '#3e2a1e';
   if (who === 'mags') {
@@ -262,6 +262,23 @@ export function folkFigure(who) {
     const H = new Part(R.hip, 0, .96, 0);
     H.c(T(sph(.15, 1, 1.04, .96, 16, 12), 0, .14), '#e8b896', .03).c(T(sph(.155, 1.04, .7, 1.02), 0, .21, -.02), '#4a2e1c', .16).c(T(sph(.09, 1.3, .4, .6), .03, .25, .09), '#4a2e1c', .16).c(T(sph(.02, 1, .7, .8), 0, .12, .145), '#d89a78', .02);
     for (const s of [-1, 1]) H.c(T(sph(.024, 1, 1.3, .6), s * .054, .15, .13), '#24160f', 0).c(T(sph(.006), s * .05 - .006, .165, .145), '#fff6e8', 0);
+    H.bake(F); R.head = H.g;
+  } else if (who === 'nell') {   // the lighthouse keeper's daughter: a knitted cap, a fisher's jumper, sea boots, and a shard of sea-blue lens
+    const JUMP = '#2f4a52', SKIRT = '#2a2e3a', CAPC = '#7a2e2e';
+    for (const s of [-1, 1]) { const L = new Part(R.hip, s * .08, .5, 0); L.c(T(cap(.07, .24), 0, -.2), '#2a2622').c(T(cyl(.085, .08, .26, 10), 0, -.4), '#1c2a2c', .08).c(T(sph(.085, 1, .7, 1.4), 0, -.5, .04), BOOT, .1); L.bake(F); if (s < 0) R.legL = L.g; else R.legR = L.g; }
+    const Tq = new Part(R.hip);
+    Tq.c(lathe([[.24, .34], [.22, .5], [.2, .62]], 16, 0, .02, 6), SKIRT, .1);   // an oilskin skirt
+    Tq.c(lathe([[.2, .58], [.21, .72], [.2, .86], [.18, .94], [.12, .99], [.05, 1.02]], 16), JUMP, .12);
+    for (const y of [.66, .74, .82]) Tq.c(T(tor(.205, .008, 4, 18).rotateX(Math.PI / 2), 0, y), '#3c5c64', .1);   // the jumper's cabled bands
+    Tq.c(T(tor(.15, .03, 6, 16).rotateX(Math.PI / 2), 0, .96), '#c8b890', .15);   // a cream scarf
+    Tq.bake(F);
+    for (const s of [-1, 1]) { const A = new Part(R.hip, s * .2, .9, 0); A.c(T(cap(.05, .2), 0, -.13), JUMP, .1).c(T(sph(.05, 1, 1.1, 1), 0, -.31), SKIN); A.bake(F); if (s < 0) R.armL = A.g; else R.armR = A.g; A.g.rotation.z = s * .1; }
+    R.armL.rotation.set(-2.5, 0, -.25); const sh = glassMesh(F, new THREE.OctahedronGeometry(.07).scale(.7, 1, .35), '#4ad0ff', 1.8); sh.position.set(0, -.4, 0); R.armL.add(sh); R.shard = sh;
+    const H = new Part(R.hip, 0, 1.0, 0);
+    H.c(T(sph(.15, 1, 1.04, .96, 16, 12), 0, .14), SKIN, .03).c(T(sph(.02, 1, .7, .8), 0, .12, .145), '#d89a78', .02);
+    for (const s of [-1, 1]) H.c(T(sph(.022, 1, 1.2, .6), s * .052, .15, .13), '#241812', 0);
+    for (const s of [-1, 1]) H.c(T(sph(.05, .8, 1.6, .8), s * .13, .06, -.04), '#b0602a', .12);   // red-brown braids
+    H.c(T(sph(.162, 1.02, .62, 1.02), 0, .22, -.01), CAPC, .16).c(T(tor(.15, .02, 4, 16).rotateX(Math.PI / 2), 0, .2), '#5a2222', .1).c(T(sph(.045), 0, .34, -.01), '#c8b890', .2);
     H.bake(F); R.head = H.g;
   } else {   // Hobb
     const SHIRT = '#8a7a60', VEST = '#5a3a24', FLEECE = '#d6c6a4', PANT = '#4a3c2e', CAPC = '#6a5a48';
