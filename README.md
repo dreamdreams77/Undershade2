@@ -59,3 +59,8 @@ Lighting the great lamp opens the gate to Bellmarket, the third district. There 
 - `tools/wick.py`, `tools/snuffer.py`, `tools/townsfolk.py`: the pixel version's sprite sheets (not used in version two), drawn with EmberCrown's Ember art toolkit (`python3 tools/wick.py <EmberCrown>/tools/ember_art .`).
 
 Credits and licences are in `LICENSES.txt`.
+
+### Stage one of the five ideas
+- **Wick's journal** (J, the ❦ button, or the pause menu): notes found, townsfolk met, errands, shade-glass and lamps.
+- **Moth swarms** gather in the plaza, the garden and the Low Ward. They chase a bright lantern and smother it; hood the lantern (C, or the Dim button) and they lose interest. A hooded lantern is harder for snuffers to see, but can't light lamps.
+- **Passing rain** after the first gate: now and then a shower rolls in, the fog thickens and up to three exposed lamps near Wick gutter out. Covered lamps stay lit. Gentle mode never puts lamps out.

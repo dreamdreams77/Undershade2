@@ -6,6 +6,8 @@ import { makeSnuffer, inCone, SEE_LIT } from './npc.js';
 import { Underside, INK, PAPER } from './under.js';
 import { makeWick } from './wick.js';
 import { folkFigure } from './figure.js';
+import { makeSwarm } from './moths.js';
+import { rain as rainFx } from './fx.js';
 import { setK, hdStats } from './hd.js';
 import { Input } from './input.js';
 import { Sfx } from './audio.js';
@@ -16,7 +18,7 @@ const MOBILE = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|M
 const CFG = { mobile: MOBILE };
 setK(MOBILE ? 3 : 4);   // version two: phones generate their surface textures a little smaller, to load faster
 const $ = id => document.getElementById(id);
-const ui = { stickBase: $('stick'), stickKnob: $('knob'), btnAct: $('act'), btnSink: $('sink'), btnGlass: $('glassbtn'), lens: $('lens'), story: $('story'), shop: $('shop'), hint: $('hint'), goal: $('goal'), oil: $('oilfill'), oilBox: $('oil'), title: $('title'), end: $('end'), toast: $('toast'), load: $('load'), sneak: $('sneak'), glass: $('glass'), banner: $('banner'), cap: $('cap'), pause: $('pausecard'), stats: $('stats'), cont: $('continue') };
+const ui = { btnDim: $('dimbtn'), stickBase: $('stick'), stickKnob: $('knob'), btnAct: $('act'), btnSink: $('sink'), btnGlass: $('glassbtn'), lens: $('lens'), story: $('story'), shop: $('shop'), hint: $('hint'), goal: $('goal'), oil: $('oilfill'), oilBox: $('oil'), title: $('title'), end: $('end'), toast: $('toast'), load: $('load'), sneak: $('sneak'), glass: $('glass'), banner: $('banner'), cap: $('cap'), pause: $('pausecard'), stats: $('stats'), cont: $('continue') };
 document.body.classList.toggle('touch', MOBILE);
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', canvas: $('c') });
@@ -62,6 +64,32 @@ ring.position.y = .03; ring.renderOrder = 6; wick.root.add(ring);
 const KEEP = new Set([...GLASS.map(g => g.s), F.ring]); for (const r of [wick.root, ...[...NS, N4].map(n => n.root)]) r.traverse(o => KEEP.add(o));
 const U = new Underside(W, KEEP);
 const input = new Input($('c'), ui), sfx = new Sfx();
+// —— version two: moth swarms, passing rain, the hooded lantern ——
+const SWARMS = [[23.0, -3.3], [18.4, 5.6], [32.0, -6.0]].map(([x, z], i) => { const s = makeSwarm(W.scene, new THREE.Vector3(x, 0, z), MOBILE ? 22 : 30, i + 1); W.under.hide.push(s.pts); return s; });
+const RAIN = rainFx(MOBILE ? 260 : 520, [0, 0, 0, 1, 9, 1], { opacity: .28, len: .8 }); RAIN.visible = false; W.scene.add(RAIN); W.under.hide.push(RAIN);
+const EXPOSED = ['A', 'B', 'C', 'M1', 'R1', 'M2', 'R2', 'GL', 'LW'].map(id => W.lamps[id]).filter(Boolean);
+const RB = [0, 0, 0, 0, 0, 0];
+function setDim(on) { S.dim = on; document.body.classList.toggle('dimmed', on); sfx.play(on ? 'hood' : 'unhood'); buzz(10); }
+function rainTick(dt) {
+  const R = S.rain || (S.rain = { k: 0, left: 0, next: 70, n: 0 }), may = S.gate && (S.mode === 'play' || S.mode === 'under') && !S.final;
+  if (may) { if (R.left > 0) R.left -= dt; else if ((R.next -= dt) <= 0) { R.left = 20; R.next = 110 + Math.random() * 70; R.n = 0; R.cd = 5; toast('Rain is coming. It puts out lamps left in the open.', 3); } }
+  const want = may && R.left > 0 ? 1 : 0; R.k += (want - R.k) * Math.min(1, dt / 2.5);
+  RAIN.visible = R.k > .02; RAIN.material.opacity = .3 * R.k;
+  const c = camT; RB[0] = c.x - 13; RB[1] = -.6; RB[2] = c.z - 9; RB[3] = c.x + 13; RB[4] = 9; RB[5] = c.z + 7; RAIN.userData.box = RB;
+  if (RAIN.visible) RAIN.userData.update(S.t, [-5, 0]);
+  W.scene.fog.density = .024 + .012 * R.k; sfx.setRain?.(R.k);
+  // during a shower, now and then an exposed lamp near Wick gutters out (never in gentle mode, at most three a shower)
+  if (want && !S.gentle && R.n < 3 && (R.cd -= dt) <= 0) { R.cd = 4 + Math.random() * 3; const p = wick.root.position;
+    const L = EXPOSED.filter(L => L.on && !L.carried && flat(p, L.group.position) < 14).sort(() => Math.random() - .5)[0];
+    if (L) { R.n++; L.on = false; L.sync(); sfx.play('gutter'); if (!S.rainSaid) { S.rainSaid = true; toast('The rain put a lamp out. Your lantern can light it again.', 4); } } }
+}
+function mothTick(dt, t) {
+  const p = wick.root.position, bright = !S.dim && S.mode === 'play' && S.oil > 0; let any = false;
+  for (const s of SWARMS) { s.on = !!S.gate; if (!s.on) continue; if (s.update(dt, t, p, bright)) any = true; }
+  if (any) { S.oil = Math.max(0, S.oil - dt * .05); S.mothT = (S.mothT || 0) - dt; if (S.mothT <= 0) { S.mothT = .5; sfx.play('flutter'); }
+    if (!S.mothSaid) { S.mothSaid = true; const K = KEY(); toast(`Moths are smothering your lantern! Press ${K.dim} to hood it and they'll lose interest.`, 5); } }
+  if (S.gate) document.body.classList.add('hasdim');
+}
 const posts = [...LAMPS.filter(L => L.kind !== 'portable').map(L => [L.group.position.x, L.group.position.z]), [-11.6, 3.4], ...W.hooks.map(h => [h.group.position.x, h.group.position.z])].map(([x, z]) => ({ x, z, r: .18 }));
 posts.push({ x: W.hobbAt.x, z: W.hobbAt.z, r: .3 }, { x: W.magsAt.x, z: W.magsAt.z, r: .3 }, { x: W.bramAt.x, z: W.bramAt.z, r: .3 }, { x: W.pipAt.x, z: W.pipAt.z, r: .26 });
 
@@ -136,6 +164,7 @@ function toast(msg, dur = 3) { ui.toast.textContent = msg; ui.toast.classList.ad
 function doAct() {
   const a = actTarget(); if (!a) { if (S.carry) toast('Hang the lamp on one of the iron hooks.'); return; }
   if (a.kind === 'light' && (a.L === F1 || a.L === F2)) { S.kindle = { L: a.L, t: 0 }; sfx.play('crank'); return; }
+  if (a.kind === 'light' && S.dim) { sfx.play('nope'); toast(`Your lantern is hooded. Press ${KEY().dim} to unhood it and light the lamp.`, 3); return; }
   if (a.kind === 'light') {
     a.L.on = true; a.L.boost = 2.6; a.L.sync(); sfx.play('light'); F.burst(a.L.light.position); S.shake = .12; progress();
     if (a.L === BL) bellLamp(); else if (a.L === LG) openGate(); else if (a.L === LA) toast('The lamp throws real shadows now.'); else if (a.L.col === 'rose' && !S.metRose) { S.metRose = true; toast(S.rose ? 'A rose flame. Its shadows only hold you through rose glass.' : 'A rose flame. Its shadows look different, somehow.', 4); }
@@ -269,7 +298,7 @@ function wickSeen(n) {
   for (let i = 1; i < m; i++) { if (i * .2 < .55 || (m - i) * .2 < .3) continue; const k = G.idx(a.x + (q.x - a.x) * i / m, a.z + (q.z - a.z) * i / m); if (k >= 0 && G.solid[k]) return false; }
   return true;
 }
-const darkRange = () => (S.ups.hood ? .55 + 1.0 * S.oil : .8 + 1.6 * S.oil) * (S.gentle ? .8 : 1);
+const darkRange = () => (S.ups.hood ? .55 + 1.0 * S.oil : .8 + 1.6 * S.oil) * (S.gentle ? .8 : 1) * (S.dim ? .6 : 1);   // a hooded lantern is harder to see
 function respawn(msg) { S.final = null; S.kindle = null; N4.root.visible = false; dropLamp(); wick.root.position.copy(S.check); S.oil = .6; S.inv = 2; NS.forEach(n => n.reset()); S.snap = 2; toast(msg, 4); }
 function dropLamp() { const L = S.carry; if (!L) return; S.carry = null; L.carried = false; L.on = false; const h = W.hooks.find(h => !h.lamp); h.lamp = L; L.hook = h; L.group.position.copy(h.pos); L.sync(); }
 function catchWick(n) {
@@ -300,7 +329,7 @@ function win() {
   ui.goal.textContent = 'The Bell speaks';
 }
 
-function reset() {
+function reset() { S.dim = false; document.body.classList.remove("dimmed");
   for (const L of LAMPS) { L.on = L === M1 || !!L.barge; L.carried = false; L.boost = 1; }
   S.rose = false; S.ups = {}; S.spent = 0; S.notes = {}; S.talked = {}; S.bonus = 0; ERR.forEach(e => { e.got = e.done = false; e.g.visible = true; }); S.gate = 0; S.gateT = 0; BOUNDS.x1 = 13.6; W.openGate(0); setGlass('amber', true); document.body.classList.remove('hasrose'); $('gkey').hidden = true;
   S.clapper = false; W.clapper.g.visible = true; S.final = null; S.kindle = null; N4.root.visible = false; LOW.level = LOW.target = LOW.hi; W.levelTick(0); G.resurf(LOW.x0, LOW.z0, LOW.x1, LOW.z1); W.lowWater.position.y = LOW.level;
@@ -316,7 +345,7 @@ function reset() {
 }
 
 // —— Hints: one line, written for whatever is in front of Wick ——
-const KEY = () => input.touchUsed || MOBILE ? { act: 'ACT', sink: 'SINK', rise: 'RISE', glass: 'GLASS' } : { act: 'E', sink: 'Q', rise: 'Q', glass: 'G' };
+const KEY = () => input.touchUsed || MOBILE ? { act: 'ACT', sink: 'SINK', rise: 'RISE', glass: 'GLASS', dim: 'DIM' } : { act: 'E', sink: 'Q', rise: 'Q', glass: 'G', dim: 'C' };
 function hint() {
   const K = KEY(), p = wick.root.position, a = actTarget();
   if (S.mode === 'title' || S.mode === 'won') return '';
@@ -449,7 +478,8 @@ function loop() {
   const dt = rdt; S.t += dt; frame++; if (S.mode !== 'title' && S.mode !== 'won' && S.mode !== 'intro') S.time += dt;
   const t = S.t, p = wick.root.position;
   // input
-  const act = input.take('act'), sink = input.take('sink'), glassKey = input.take('glass');
+  const act = input.take('act'), sink = input.take('sink'), glassKey = input.take('glass'), dimKey = input.take('dim'), jKey = input.take('journal');
+  if (jKey && (S.mode === 'play' || S.mode === 'under')) { journal(); requestAnimationFrame(loop); return; }
   if (S.mode === 'intro') { S.introT += dt; if (act || sink || S.skip) S.introT = Math.max(S.introT, INTRO_END); introTick(S.introT);
     const c = CAPS.filter(([at]) => S.introT > at).pop(); const txt = c && S.introT < INTRO_END - .3 ? c[1] : ''; if (ui.cap.textContent !== txt) { ui.cap.textContent = txt; ui.cap.classList.toggle('on', !!txt); }
     if (S.introT >= INTRO_END) { introEnd(); S.mode = 'play'; S.skip = false; document.body.classList.remove('cine'); ui.cap.classList.remove('on'); input.clear(); } }
@@ -464,6 +494,7 @@ function loop() {
                 else { if (canRise()) startRise(false); else { sfx.play('nope'); toast('No land above this spot.'); } } }
     if (u && act) { if (S.ups.dash) dash(); else toast('Nothing to touch down here. Lamps stay as they are.'); }
     if (glassKey) swapGlass();
+    if (dimKey) setDim(!S.dim);
     if (Math.hypot(mv.x, mv.y) > .3) { const d = Math.hypot(mv.x, mv.y); S.lastMv = { x: mv.x / d, y: mv.y / d }; }
   }
   const step = wick.animate(mv.x * 3, mv.y * 3, dt); if (step) { sfx.play('step'); if (!U.on) F.puff(p.x, p.z + .1); }
@@ -499,8 +530,9 @@ function loop() {
   if (S.mode === 'under') { S.underT += dt; if (S.underT > 4) S.seenUnder = true; S.oil -= dt / (S.ups.burn ? 32 : 16); if (S.oil <= 0) { S.oil = 0; startRise('oil'); } else if (!G.isShadow(p.x, p.z) && !S.dash) startRise('gone'); }
   else if (S.mode === 'play') S.oil = Math.min(1, S.oil + dt * .25);
   // the lantern is light, life and visibility at once: it dims as it drains
-  wick.lamp.intensity = 2.2 * (.3 + .7 * S.oil) * (1 + .08 * Math.sin(t * 17) + .05 * Math.sin(t * 29)); wick.lamp.distance = 2 + 2 * S.oil;
-  wick.sprite.material.emissiveIntensity = .8 + 1.8 * S.oil;
+  const dimK = S.dim ? .28 : 1; mothTick(dt, t); rainTick(dt);
+  wick.lamp.intensity = dimK * 2.2 * (.3 + .7 * S.oil) * (1 + .08 * Math.sin(t * 17) + .05 * Math.sin(t * 29)); wick.lamp.distance = 2 + 2 * S.oil;
+  wick.sprite.material.emissiveIntensity = dimK * (.8 + 1.8 * S.oil);
   if (!S.metS && S.mode === 'play' && p.z > 2 && p.x > -1) { S.metS = true; toast('Another Snuffer walks this bank. He puts out any lamp he passes, so hang yours while his back is turned.', 6); }
   if (!S.metN3 && S.mode === 'play' && p.x > 14.6 && p.x < 21.2 && p.z < -2) { S.metN3 = true; toast('A Snuffer walks the market too, and he puts out the rose lamp. Light it while his back is turned.', 6); }
   if (!S.metN && S.mode === 'play' && p.z < -2.2 && p.x < CUT[0]) { S.metN = true; toast('Your lantern is your life and your light, and it gives you away. In shadow the Snuffer only sees as far as it glows.', 6); }
@@ -657,6 +689,27 @@ $('gentle').textContent = 'Gentle mode: ' + (S.gentle ? 'on' : 'off');
 $('buzz').addEventListener('click', e => { buzzOn = !buzzOn; e.currentTarget.textContent = 'Vibration: ' + (buzzOn ? 'on' : 'off'); try { localStorage.setItem('undershade.buzz', buzzOn ? '1' : '0'); } catch (er) { } if (buzzOn) buzz(20); });
 $('buzz').textContent = 'Vibration: ' + (buzzOn ? 'on' : 'off'); if (!navigator.vibrate) $('buzz').hidden = true;
 $('install').addEventListener('click', async e => { const ev = window.__install; if (!ev) return; ev.prompt(); try { await ev.userChoice; } catch (er) { } window.__install = null; e.currentTarget.hidden = true; });
+// —— Wick's journal (version two): notes, townsfolk, errands, shade-glass and lamps, in one book ——
+const FOLKINFO = { hobb: ['Hobb', 'The old lamplighter of Lamp Square.'], mags: ['Mags', 'The glazier. Grinds shade-glass into lantern upgrades.'], bram: ['Bram', 'The barge hand on the market quay.'], pip: ['Pip', "Hobb's lantern apprentice, on Lampwick Quay."], ...(window.__folkMore || {}) };
+let jTab = 'notes';
+function journal(tab) { if (tab) jTab = tab; const T = [['notes', 'Notes'], ['folk', 'Townsfolk'], ['errands', 'Errands'], ['glass', 'Glass and lamps']];
+  $('jtabs').innerHTML = T.map(([k, n]) => `<button data-t="${k}" class="${k === jTab ? 'on' : ''}">${n}</button>`).join('');
+  const row = (on, title, sub, btn) => `<div class="je${on ? '' : ' no'}"><span>${title}<small>${sub}</small></span>${btn || ''}</div>`;
+  let h = '';
+  if (jTab === 'notes') h = W.notes.map(n => S.notes[n.id] ? row(true, NOTE[n.id][0], 'Found', `<button data-n="${n.id}">Read</button>`) : row(false, 'A note not found yet', '')).join('');
+  if (jTab === 'folk') h = FOLK.map(f => { const I = FOLKINFO[f.who] || [f.who, '']; return S.talked[f.who] ? row(true, I[0], I[1]) : row(false, 'Someone you haven\'t met', ''); }).join('');
+  if (jTab === 'errands') h = ERR.map(e => { const nm = { pip: ["Pip's tinderbox", 'Find it past the locked wall, and take it to Hobb.'], bram: ["Bram's whistle", "Find it in Ostrel's garden, and take it back to Bram."] }[e.who] || [e.who, ''];
+    return S.talked[e.who] ? row(e.done, nm[0], e.done ? 'Done' : e.got ? 'Found. Take it back.' : nm[1]) : row(false, 'An errand you haven\'t been asked yet', ''); }).join('');
+  if (jTab === 'glass') { const lit = LAMPS.filter(L => L.on && !L.barge).length, all = LAMPS.filter(L => !L.barge).length;
+    h = row(true, `Shade-glass: ${S.glass} of ${GLASS.length} found`, `${S.bonus || 0} more from errands · ${S.glass + (S.bonus || 0) - S.spent} unspent`) + row(true, `Lamps lit: ${lit} of ${all}`, '') +
+      row(true, 'Lantern glass', ['Amber', S.rose ? 'Rose' : null, S.sea ? 'Sea-blue' : null].filter(Boolean).join(', ')) + row(true, 'Upgrades', Object.keys(S.ups).map(k => ({ burn: 'Longer burn', dash: 'Shadow dash', hood: 'Hooded flame', keen: 'Keen eye' })[k] || k).join(', ') || 'None yet'); }
+  $('jbody').innerHTML = h; if (!cardOpen) openCard($('journal')); sfx.play('page');
+}
+$('jtabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) journal(b.dataset.t); });
+$('jbody').addEventListener('click', e => { const b = e.target.closest('button[data-n]'); if (b) { const id = b.dataset.n; closeCard(); story(NOTE[id][0], NOTE[id][1], true); } });
+$('jok').addEventListener('click', () => closeCard());
+$('jbtn').addEventListener('click', e => { e.currentTarget.blur(); if (S.mode === 'play' || S.mode === 'under') journal(); });
+$('jmenu').addEventListener('click', () => { setPause(false); journal(); });
 $('mapbtn').addEventListener('click', () => { setPause(false); drawMap(); openCard($('mapcard')); });
 $('mapok').addEventListener('click', () => closeCard());
 // —— The town map: drawn from the same grid the game walks on ——
@@ -694,5 +747,5 @@ ui.load.remove(); ui.title.classList.add('on');
 requestAnimationFrame(loop);
 
 // test hooks (used to check the build)
-window.__U = { win, ERR, hdStats, S, W, N3, FOLK, drawMap, talk, shop, swapGlass, setGlass, closeCard, openGate, dash, BOUNDS,  wick, N, N2, LC, GLASS, OIL, F, applyStage, store, G, U, input, setUnder, doAct, startSink, startRise, reset, camera, renderer, post, go(x, z) { S.auto = { x, z }; }, press(n) { input.pressed.add(n); }, place(x, z) { wick.root.position.set(x, 0, z); S.snap = 3; }, hint, canSink, canRise };
+window.__U = { journal, SWARMS, RAIN, setDim, mothTick, rainTick, win, ERR, hdStats, S, W, N3, FOLK, drawMap, talk, shop, swapGlass, setGlass, closeCard, openGate, dash, BOUNDS,  wick, N, N2, LC, GLASS, OIL, F, applyStage, store, G, U, input, setUnder, doAct, startSink, startRise, reset, camera, renderer, post, go(x, z) { S.auto = { x, z }; }, press(n) { input.pressed.add(n); }, place(x, z) { wick.root.position.set(x, 0, z); S.snap = 3; }, hint, canSink, canRise };
 if (QS.has('play')) { ui.title.classList.remove('on'); document.body.classList.remove('title-on'); S.mode = 'play'; }

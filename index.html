@@ -63,7 +63,7 @@ h1 span{color:var(--rose)}
 .btn:focus-visible,#mute:focus-visible{outline:3px solid var(--paper);outline-offset:3px}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #1a0e14}
 #load{position:fixed;inset:0;display:grid;place-items:center;font-size:18px;color:#d8c49a;z-index:20;background:var(--night)}
-@media (max-width:640px){#pausebtn{right:48px}#goal{top:calc(max(12px,env(safe-area-inset-top)) + 34px);font-size:14px}#oil{left:12px}#oil>div{width:min(42vw,170px)}body.touch #hint{top:calc(max(12px,env(safe-area-inset-top)) + 62px)}}
+@media (max-width:640px){#jbtn{right:86px}#pausebtn{right:48px}#goal{top:calc(max(12px,env(safe-area-inset-top)) + 34px);font-size:14px}#oil{left:12px}#oil>div{width:min(42vw,170px)}body.touch #hint{top:calc(max(12px,env(safe-area-inset-top)) + 62px)}}
 body.touch #toast{top:auto;bottom:calc(140px + env(safe-area-inset-bottom))}
 body.touch .kb .k1,body:not(.touch) .kb .k2{display:none}
 body.title-on .hud,body.title-on #keys,body.title-on #pad,body.title-on #pausebtn,body.end-on #pausebtn,body.end-on .hud,body.end-on #pad{display:none}
@@ -89,6 +89,13 @@ h2{font-family:'IM Fell English SC',Georgia,serif;font-weight:400;font-size:34px
 #glassbtn{position:fixed;z-index:6;right:calc(28px + env(safe-area-inset-right));bottom:calc(140px + env(safe-area-inset-bottom));width:76px;height:76px;border-radius:14px;border:3px solid #1a0e14;font:inherit;font-size:15px;line-height:1.05;font-weight:700;color:var(--ink);background:linear-gradient(135deg,#ffb060 0 50%,#ff6aa8 50%);box-shadow:0 4px 0 #0c0509;display:none;touch-action:none;pointer-events:auto}
 #glassbtn.rose{background:linear-gradient(135deg,#ff6aa8 0 50%,#ffb060 50%)}
 body.touch.hasrose #glassbtn{display:grid;place-content:center;justify-items:center}#glassbtn small{display:block;font-size:11px;font-weight:600;opacity:.85}#glassbtn.down{transform:translateY(3px)}
+#dimbtn{position:fixed;z-index:6;right:calc(120px + env(safe-area-inset-right));bottom:calc(110px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;border:3px solid #1a0e14;font:inherit;font-size:14px;font-weight:700;color:var(--paper);background:#3a2a24;box-shadow:0 4px 0 #0c0509;display:none;place-items:center;touch-action:none;pointer-events:auto}
+body.touch.hasdim #dimbtn{display:grid}body.dimmed #dimbtn{background:var(--paper);color:var(--ink)}#dimbtn.down{transform:translateY(3px)}
+#jbtn{position:fixed;top:max(8px,env(safe-area-inset-top));right:94px;z-index:6;width:40px;height:40px;border:0;background:transparent;color:var(--paper);font-size:22px;cursor:pointer;opacity:.85}
+body.title-on #jbtn,body.end-on #jbtn,body.cine #jbtn{display:none}
+.jr{max-height:86vh;overflow:auto}#jtabs{gap:6px;justify-content:flex-start;margin:4px 0 10px}#jtabs button{font:inherit;font-size:15px;padding:6px 12px;min-height:40px;border:2px solid #3a2016;border-radius:4px;background:#fff3d6;color:var(--ink);cursor:pointer}#jtabs button.on{background:#3a2016;color:#f0d9a8}
+#jbody{display:grid;gap:6px}.je{display:flex;gap:10px;align-items:baseline;justify-content:space-between;padding:7px 10px;border:2px solid #c9a774;border-radius:4px;background:#fff6e0;font-size:16px;text-align:left}.je small{display:block;color:#6a4a3a;font-size:14px}.je.no{opacity:.5}.je button{font:inherit;border:0;background:none;color:#7a2a40;font-weight:700;cursor:pointer;min-height:40px}
+body.dimmed #oil i{filter:brightness(.45)}
 #lens{font-size:13px;font-weight:700;padding:1px 7px;border-radius:3px;background:#ffb060;color:var(--ink);display:none}
 #lens.rose{background:#ff6aa8}body.hasrose #lens{display:inline-block}
 body.under.rose{--paper:#f4c2cf}
@@ -126,7 +133,9 @@ body.under.rose{--paper:#f4c2cf}
 <div id="pad"><div id="stick"><div id="knob"></div></div>
   <button id="sink" aria-label="Sink or rise"><b>Sink</b></button>
   <button id="act" aria-label="Act"><b>Act</b></button>
-  <button id="glassbtn" aria-label="Change lantern glass"><b>Glass</b><small>amber</small></button></div>
+  <button id="glassbtn" aria-label="Change lantern glass"><b>Glass</b><small>amber</small></button>
+  <button id="dimbtn" aria-label="Hood or unhood the lantern"><b>Dim</b></button></div>
+<button id="jbtn" aria-label="Wick's journal">❦</button>
 <div id="keys">Move <kbd>WASD</kbd> · Act <kbd>E</kbd> · Sink / Rise <kbd>Q</kbd><span id="gkey" hidden> · Glass <kbd>G</kbd></span></div>
 <div class="card" id="title"><div>
   <h1>Under<span>shade</span></h1><div class="v2">Version two · the diorama</div>
@@ -137,12 +146,13 @@ body.under.rose{--paper:#f4c2cf}
 <div class="card" id="pausecard"><div>
   <h2>Paused</h2>
   <div class="menu"><button class="btn" id="resume">Resume</button><button class="btn alt" id="retry">Back to last checkpoint</button><button class="btn alt" id="restart">Start over</button>
-  <button class="btn alt" id="mapbtn">Map</button><button class="btn alt" id="install" hidden>Install on this device</button><button class="btn alt" id="quality">Picture: sharper</button><button class="btn alt" id="sound">Sound: on</button><button class="btn alt" id="buzz">Vibration: on</button><button class="btn alt" id="gentle">Gentle mode: off</button></div>
+  <button class="btn alt" id="mapbtn">Map</button><button class="btn alt" id="jmenu">Journal</button><button class="btn alt" id="install" hidden>Install on this device</button><button class="btn alt" id="quality">Picture: sharper</button><button class="btn alt" id="sound">Sound: on</button><button class="btn alt" id="buzz">Vibration: on</button><button class="btn alt" id="gentle">Gentle mode: off</button></div>
   <small class="kb"><span class="k1">Move WASD · Act E · Sink and rise Q · Pause Esc</span><span class="k2">Drag on the left to walk. Act and Sink are on the right.</span></small>
 </div></div>
 <div class="card" id="story"><div class="parch"><b class="who" id="storywho"></b><div id="storytxt"></div><button class="btn" id="storyok">Go on</button></div></div>
 <div class="card" id="shop"><div class="parch"><b class="who">Mags, glazier</b><p id="shoptxt">Shade-glass from the underside. Bring me two pieces and I'll grind them into your lantern.</p>
   <div class="ups" id="ups"></div><button class="btn alt" id="shopok">Done</button></div></div>
+<div class="card" id="journal"><div class="parch jr"><b class="who">Wick's journal</b><div id="jtabs" class="row"></div><div id="jbody"></div><button class="btn" id="jok">Close</button></div></div>
 <div class="card" id="mapcard"><div class="mapwrap"><h2>The town</h2><canvas id="map"></canvas><div id="mapinfo"></div><button class="btn" id="mapok">Back</button></div></div>
 <div class="card" id="end"><div>
   <h1>The Bell<br><span>speaks</span></h1>

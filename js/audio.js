@@ -113,7 +113,16 @@ export class Sfx {
     if (name === 'upgrade') { [523.3, 784, 1046.5, 1568].forEach((f, i) => this.tone(f, t + i * .09, 1.4, .04, 'triangle')); }
     if (name === 'gate') { for (let i = 0; i < 10; i++) this.noise(t + i * .09, .06, 1400 + (i % 3) * 400, 7, .1); this.bell(t + 1.1, 196, .05); const o = this.tone(70, t + .9, 1.4, .1, 'sawtooth'); o.frequency.exponentialRampToValueAtTime(40, t + 2); }
     if (name === 'bell') { this.bell(t, 98, .18); }
+    if (name === 'flutter') { for (let i = 0; i < 5; i++) this.noise(t + i * .045, .04, 2200 + Math.random() * 1600, 3, .05); }
+    if (name === 'hood') { const bp = this.noise(t, .25, 900, 1, .12); bp.frequency.exponentialRampToValueAtTime(300, t + .2); this.tone(220, t, .3, .03, 'triangle'); }
+    if (name === 'unhood') { const bp = this.noise(t, .25, 400, 1, .12); bp.frequency.exponentialRampToValueAtTime(1400, t + .2); this.tone(330, t, .3, .03, 'triangle'); }
     if (name === 'win') { [523.3, 659.3, 784, 1046.5, 1318.5, 1568].forEach((f, i) => this.tone(f, t + i * .16, 3.5, .05, 'triangle')); this.tone(130.8, t, 5, .08, 'sine'); }
   }
+  // passing showers: a hiss of rain that swells and fades (k 0..1)
+  setRain(k) { if (!this.ctx) return; const c = this.ctx;
+    if (!this.rainG) { const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const s = c.createBufferSource(); s.buffer = b; s.loop = true; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6000;
+      this.rainG = c.createGain(); this.rainG.gain.value = 0; s.connect(hp); hp.connect(lp); lp.connect(this.rainG); this.rainG.connect(this.master); s.start(); }
+    this.rainG.gain.setTargetAtTime(k * .16, c.currentTime, .3); }
   toggle() { this.muted = !this.muted; if (this.master) this.master.gain.value = this.muted ? 0 : .8; return this.muted; }
 }
