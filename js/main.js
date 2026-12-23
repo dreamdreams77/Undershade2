@@ -262,7 +262,7 @@ function shop() {
 }
 function openGate() { S.gate = 1; S.gateT = 0; BOUNDS.x1 = 29.4; S.stage = Math.max(S.stage, 4); S.check.set(12.9, 0, -3.6); sfx.play('gate'); progress();
   ui.goal.textContent = 'Find a way to the bell tower'; toast('The great lamp is lit. Somewhere east, a chain gives and a gate swings open.', 5); }
-const GL3 = { amber: ['#efe0bf', '#ffb466', '#ffd9a0', 'Amber glass', 'amber'], rose: ['#f4c2cf', '#ff7ab0', '#ffb0d0', 'Rose glass', 'rose'], sea: ['#cfe4e8', '#7ad4ff', '#c0eeff', 'Sea-blue glass', 'sea'] };
+const GL3 = { amber: ['#efe0bf', '#ffb466', '#ffd9a0', 'Amber', 'amber'], rose: ['#f4c2cf', '#ff7ab0', '#ffb0d0', 'Rose', 'rose'], sea: ['#cfe4e8', '#7ad4ff', '#c0eeff', 'Sea-blue', 'sea'] };
 function setGlass(c, quiet) {
   S.col = c; G.setGlass(c); G.update(); const q = GL3[c];
   PAPER.set(q[0]); post.fin.uniforms.paperL.value.copy(PAPER); ring.material.color.copy(PAPER);
@@ -502,7 +502,7 @@ const marker = (() => { const c = document.createElement('canvas'); c.width = c.
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, fog: false })); s.scale.set(.45, .45, 1); s.renderOrder = 50; s.visible = false; W.scene.add(s); return s; })();
 function nudgeTarget() {
   const p = wick.root.position, H2 = W.hooks[1];
-  if (S.ch2 === 1) { if (!S.sea) return W.nellAt; if (p.z < -10) return W.beacon.at; if (!PA.on) return PA.light.position; if (!PR.on) return PR.light.position; return v3b.set(51.3, 0, -4.0); }
+  if (S.ch2 === 1) { if (!S.sea) return W.nellAt; if (p.z < -10) return W.beacon.at; if (!PA.on) return PA.light.position; if (!PR.on) return PR.light.position; return v3b.set(51.3, 0, -4.6); }
   if (!LA.on) return LA.light.position;
   if (p.z > 2 && p.x < -1.3) return v3b.set(-2.2, 0, 5.5);
   if (p.z > 2) { if (!LB.on) return LB.light.position; if (S.carry) return H2.pos; if (LB.hook !== H2) return LB.light.position; return v3b.set(2.9, 0, 2.6); }
@@ -522,8 +522,8 @@ const INTRO_END = 13.2;
 // until only Wick's lantern is left. Lamps are only lit for show here: the shadow grid is not touched until it ends.
 const IN = { order: null, wins: null };
 function introStart() {
-  IN.on = LAMPS.map(L => L.on); LAMPS.forEach(L => { L.on = true; });
-  IN.order = [...LAMPS].filter((L, i) => !IN.on[i]).sort((a, b) => b.group.position.x - a.group.position.x);
+  IN.on = LAMPS.map(L => L.on); LAMPS.forEach(L => { if (inTown(L)) L.on = true; });
+  IN.order = [...LAMPS].filter((L, i) => !IN.on[i] && inTown(L)).sort((a, b) => b.group.position.x - a.group.position.x);
   IN.wins = [...W.windows].sort((a, b) => b.getWorldPosition(new THREE.Vector3()).x - a.getWorldPosition(new THREE.Vector3()).x); W.windows.forEach(q => q.material.emissiveIntensity = 1.6);
 }
 function introTick(T) {
