@@ -40,7 +40,7 @@ Lighting the great lamp opens the gate to Bellmarket, the third district. There 
 | Action | Keyboard | Touch |
 |---|---|---|
 | Move | WASD / arrows | Drag on the left side |
-| Act (light, take, hang, lower) | E / Space | ACT |
+| Act (light, douse, fill, take, hang, lower) | E / Space | ACT |
 | Sink / rise | Q | SINK / RISE |
 | Change lantern glass (once you have rose glass) | G | GLASS |
 | Pause (map, gentle mode, vibration) | Esc / P | II button |
@@ -80,3 +80,13 @@ Credits and licences are in `LICENSES.txt`.
 - The shapes live in `js/marsh-data.js` and the drawing in `js/marsh.js`. The three crossings were checked with a search over the shadow grid (each one works with the right glass, the warden's light breaks the rose crossing when he is near it, and none can be skipped).
 - `js/shade.js` now keeps each lamp's shadow arrays only for the cells in its reach, which saves memory now that the grid runs out to the marsh, and supports `pale` lamps that break shadows without making any.
 - Saves: the end of chapter one and two now keep your save, so Continue opens the next chapter. Continue in the marsh picks up at the landing, the islet or the east bank, whichever you reached last.
+
+### Depth: five layers on the same three chapters
+- **Smarter Snuffers** (`js/npc.js`): a warden on his round watches the lamps he keeps dark. When he sees one burning (or sees you light it), a "?" fills over his head, he walks over to put it out, then searches the shadows nearby before going back to his round. After losing you in a chase he searches the shadows where he last saw you. Sinking still hides you. Gentle mode: he notices more slowly, walks over more slowly and checks one shadow, not three.
+- **Lamp oil** (the pips beside the lantern): your oil can holds three measures (five in gentle mode). Lighting a lamp or a warden's candle takes one; peat, the damp stair lamps, the Fen Light and the lighthouse burn their own. Oil casks stand in each district, and Harmon, Hobb, Mags, Nell and Corin fill your can when you talk to them. Act on a lamp you could light yourself to **douse** it and pour its oil back: its light goes, and the shadows it broke come back. A lamp a Snuffer or the rain puts out loses its oil. For example, pinching out the lamp by the market gate leaves the quay dark enough for the barge's shadow to reach it much sooner.
+- **Mags' grinding tree**: four branches (Flame, Shadow, Hood, Eye), each a first grind for 2 glass and a deeper one for 3 that needs it. Every grind has a cost as well as a use (a longer burn glows brighter, a deep well slows your walk, the long stride splashes as you rise, a hooded flame takes a moment to light lamps, and so on). There isn't enough glass for all eight, and Mags takes a grind back for its glass if nothing is ground on top of it.
+- **The warden's round** (the harder way): each chapter has three warden's candles along one warden's beat: the north quay, the harbour wharf and the islet shore facing the drowned causeway. Light all three so they burn at once before a warden puts one out (in the marsh, the Lantern Warden's pale light chokes them as he wades past). The first time gives a piece of shade-glass in chapter one, and a full can and lantern later.
+- **Medals for every chapter**: chapter one keeps its four and adds *Warden's round*; the harbour and the marsh end cards now award *Unseen* (no alarm), *Quick wick* (under 5 and 7 minutes, half as long again in gentle mode) and *Warden's round*. The title shows your best for each chapter.
+- **A town that reacts**: townsfolk call out when you light a lamp near them, and what they tell you changes with the lamps you've lit and the errands you've done. Windows near a lit lamp wake and stay lit. Once his tinderbox is back with Hobb, Harmon moves to Lamp Square with oil for your can.
+- Saves from before keep working: an old save starts with a full can, and earlier grinds stay yours.
+- For testing, `window.__turbo = n` runs n simulation steps per drawn frame.
