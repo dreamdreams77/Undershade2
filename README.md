@@ -35,7 +35,7 @@ Lighting the great lamp opens the gate to Bellmarket, the third district. There 
 
 **Play:** open `index.html` through any static web server (for example `python3 -m http.server`), on a computer or a phone.
 
-**Install on Android:** served over https as the whole page (for example from GitHub Pages), Chrome offers *Install app* (or *Add to Home screen* in its menu); the game then opens full screen and works offline. `sw.js` lists every file to cache; after adding or renaming files run `python3 tools/build_sw.py v2` (bump the version; on this branch, keep the cache prefix `undershade2-` in `sw.js`) so installed copies update.
+**Install on Android:** served over https as the whole page (for example from GitHub Pages), Chrome offers *Install app* (or *Add to Home screen* in its menu); the game then opens full screen and works offline. `sw.js` lists every file to cache; after adding or renaming files run `python3 tools/build_sw.py <number>` (bump the number; it writes the `undershade2-` cache prefix) so installed copies update.
 
 | Action | Keyboard | Touch |
 |---|---|---|
@@ -68,7 +68,7 @@ Credits and licences are in `LICENSES.txt`.
 ### Stage two: chapter two and sea-blue glass
 - **Chapter two: the harbour.** After the Bell speaks, the end card offers *Chapter two: the harbour* (also in the pause menu if you kept walking). The lamp barge drops Wick on the harbour wharf past the bell tower, where the lighthouse on its rock has been dark since the frost and a ship waits out at sea.
 - **Nell**, the lighthouse keeper's daughter, gives Wick **sea-blue glass**. The glass button now goes through amber, rose and sea-blue. In the underside, changing glass only works where another colour's shadow is under Wick's feet.
-- **The three-colour crossing:** light the pier lamp (the crates' amber shadow) and the rose lamp by the net racks (the first mooring post's rose shadow). The old customs lamp across the water still burns sea-blue (the second post's shadow). From the pier end, sink into amber, change to rose where they cross, then to sea-blue, and rise on the lighthouse rock. Light the lighthouse to finish the chapter.
+- **The three-colour crossing:** light the pier lamp (the crates' amber shadow) and the rose lamp by the net racks (the first mooring post's rose shadow). The old customs lamp across the water still burns sea-blue (the second post's shadow). The crates fill the pier, so start this side of them: the customs lamp gives them a sea-blue shadow there. Sink into it with sea-blue glass, walk under the crates and change to amber where their shadow begins, then to rose where it crosses the post's, then to sea-blue again, and rise on the lighthouse rock. Light the lighthouse to finish the chapter.
 - A harbour Snuffer walks the wharf, moths gather by the net racks, and the rain still comes. The shadow puzzle's shapes live in `js/harbour-data.js`; the crossing was checked by a search over the shadow grid that only succeeds with all three glasses.
 
 ### Chapter three: the marsh
