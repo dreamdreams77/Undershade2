@@ -115,7 +115,7 @@ const MOON = new THREE.DirectionalLight('#c8d8ff', 0); MOON.position.set(70, 30,
 function setMist(c) { W.scene.fog.color.set(c); W.water.material.uniforms.fogColor.value.set(c); }   // the scene's mist and the water's own
 function setDim(on) { S.dim = on; document.body.classList.toggle('dimmed', on); sfx.play(on ? 'hood' : 'unhood'); buzz(10); }
 function rainTick(dt) {
-  const R = S.rain || (S.rain = { k: 0, left: 0, next: 70, n: 0 }), may = S.gate && (S.mode === 'play' || S.mode === 'under') && !S.final;
+  const R = S.rain || (S.rain = { k: 0, left: 0, next: 70, n: 0 }), may = S.gate && (S.mode === 'play' || S.mode === 'under') && !S.final && !S.free;
   if (may) { if (R.left > 0) R.left -= dt; else if ((R.next -= dt) <= 0) { R.left = 20; R.next = 110 + Math.random() * 70; R.n = 0; R.cd = 5; toast('Rain is coming. It puts out lamps left in the open.', 3); } }
   const want = may && R.left > 0 ? 1 : 0; R.k += (want - R.k) * Math.min(1, dt / 2.5);
   RAIN.visible = R.k > .02; RAIN.material.opacity = .3 * R.k;
@@ -312,7 +312,7 @@ const OILFOLK = { hobb: 'Hobb', pip: 'Harmon', mags: 'Mags', nell: 'Nell', corin
 function talk(f) {
   sfx.play('talk'); S.talked[f.who] = (S.talked[f.who] || 0) + 1;
   S.moodNote = S.talked[f.who] > 1 ? mood(f.who) : '';
-  if (OILFOLK[f.who] && S.can < capOf()) { S.can = capOf(); S.fillNote = OILFOLK[f.who]; sfx.play('fill'); save(); }
+  if (OILFOLK[f.who] && (f.who !== 'pip' || ERR[0].done) && S.can < capOf()) { S.can = capOf(); S.fillNote = OILFOLK[f.who]; sfx.play('fill'); save(); }
   const E = who => ERR.find(e => e.who === who);
   if (f.who === 'corin') {
     if (S.ch3 === 2) story('Corin', '<p>There she is, at the oars. Thirty-one nights, and she still rows like her mother. Thank you, Wick.</p>');
@@ -772,7 +772,7 @@ const marker = (() => { const c = document.createElement('canvas'); c.width = c.
 function nudgeTarget() { const t = nudgeTarget0(); if (!t || S.can >= 1) return t;
   const lamp = LAMPS.find(L => !L.on && costsOil(L) && (L.light.position === t || L.group.position === t)); if (!lamp) return t;
   const p = wick.root.position, B = BOUNDS, inb = q => q.x >= B.x0 && q.x <= B.x1 && q.z >= B.z0 && q.z <= B.z1;
-  const fills = [...CASKS.map(k => k.at), ...FOLK.filter(f => OILFOLK[f.who]).map(f => f.pos)].filter(inb).sort((a, b) => flat(a, p) - flat(b, p)); return fills[0] || t; }
+  const fills = [...CASKS.map(k => k.at), ...FOLK.filter(f => OILFOLK[f.who] && (f.who !== 'pip' || ERR[0].done)).map(f => f.pos)].filter(inb).sort((a, b) => flat(a, p) - flat(b, p)); return fills[0] || t; }
 function nudgeTarget0() {
   const p = wick.root.position, H2 = W.hooks[1];
   if (S.ch3 === 2 || S.ch2 === 2) return null;
